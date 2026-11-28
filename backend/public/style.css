@@ -79,3 +79,6 @@ textarea { resize: vertical; }
   .product-image { min-height: 0; aspect-ratio: 4 / 3; }
   .hero-copy { padding: 24px; }
 }
+
+.mod-bar { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #c3cec2; }
+.button.danger { color: var(--error); border-color: #e4bdb7; }

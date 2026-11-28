@@ -1,6 +1,12 @@
 const sku = "SKU-1001";
 const reviewsPath = `/api/products/${sku}/reviews`;
-const demoOrders = ["DEMO-1001", "DEMO-1002", "DEMO-1003"];
+const demoOrders = Array.from({ length: 12 }, (_, i) => `DEMO-${1001 + i}`);
+const modMode = new URLSearchParams(location.search).has("mod"); // ?mod=1 -> moderatör ve saldırı düğmeleri
+const moderationReasons = {
+  KUFUR_HAKARET: "küfür veya hakaret içeriyor",
+  KISISEL_VERI: "kişisel veri içeriyor (telefon, TC kimlik, IBAN, e-posta)",
+  SPAM_ALAKASIZ: "spam, bağlantı, boş veya aşırı uzun",
+};
 const explorer = (kind, id) => `https://explorer.solana.com/${kind}/${encodeURIComponent(id)}?cluster=devnet`;
 
 const form = document.querySelector("#review-form");
@@ -10,6 +16,7 @@ const reviewList = document.querySelector("#review-list");
 const listFeedback = document.querySelector("#review-list-status");
 const template = document.querySelector("#review-template");
 const orderField = form.elements.orderId;
+const productStats = document.querySelector("#product-stats");
 
 const labels = {
   verified: ["Doğrulandı", "success"],
@@ -30,7 +37,7 @@ async function api(path, body) {
   }
   const data = await response.json();
   if (response.ok || data.status) return data;
-  if (response.status === 422) throw new Error("Yorum moderasyon tarafından reddedildi.");
+  if (response.status === 422) throw new Error(`Yorum yayınlanmadı: ${moderationReasons[data.reason] ?? "uygun değil"}. Düzenleyip tekrar deneyebilirsin.`);
   if (response.status === 409) throw new Error("Bu sipariş için zaten yorum var.");
   if (response.status === 503) throw new Error("Devnet hesabına erişilemiyor. Tekrar dene.");
   if (response.status >= 500) throw new Error("Sunucu işlemi tamamlayamadı. Devnet erişimini ve imza dosyalarını kontrol et.");
@@ -116,15 +123,56 @@ function renderReview(review) {
     }
   }
 
+  if (modMode && review.status !== "Redacted") {
+    const bar = document.createElement("div");
+    bar.className = "actions mod-bar";
+    const reason = document.createElement("select");
+    for (const [value, label] of [[1, "Küfür/hakaret"], [2, "Kişisel veri"], [3, "Spam/alakasız"]]) reason.add(new Option(label, value));
+    const redact = document.createElement("button");
+    redact.type = "button"; redact.className = "button"; redact.textContent = "Moderatör olarak kaldır";
+    const attack = document.createElement("button");
+    attack.type = "button"; attack.className = "button danger"; attack.textContent = "Saldırı: veritabanındaki metni değiştir";
+    const run = async (button, path, body) => {
+      button.disabled = true;
+      try { await api(path, body); await Promise.all([refreshReviews(), refreshStats()]); }
+      catch (error) { feedback(note, error.message, "error"); button.disabled = false; }
+    };
+    redact.addEventListener("click", () => run(redact, "/api/admin/redact", { sku, orderId: review.orderId, reason: Number(reason.value) }));
+    attack.addEventListener("click", () => run(attack, "/api/demo/tamper", { sku, orderId: review.orderId, text: "Ürün berbat, sakın almayın!" }));
+    bar.style.width = "100%"; reason.style.width = "auto";
+    bar.append(reason, redact, attack);
+    card.append(bar);
+  }
+
   originalButton.addEventListener("click", () => verify(comment.textContent, true));
   candidateButton.addEventListener("click", () => verify(candidate.value, false));
   return card;
+}
+
+async function refreshStats() {
+  try {
+    const products = await api("/api/products");
+    const p = products.find((x) => x.sku === sku);
+    if (!p) return;
+    const removed = (p.redactedCounts ?? []).reduce((a, b) => a + b, 0);
+    const fmt = (n) => (n == null ? "-" : Number(n).toFixed(2));
+    feedback(productStats, `Ortalama ${fmt(p.average)} ★ · ${p.totalReviews} yorum (puanlar zincirden okunur)` +
+      (removed ? ` · ${removed} yorum moderatörce kaldırıldı, kaldırılanlar hariç ortalama ${fmt(p.averageWithoutRedacted)}` : ""));
+  } catch { /* istatistik yoksa sayfa yine çalışır */ }
+}
+
+function fillOrders(used) {
+  const free = demoOrders.filter((order) => !used.has(order));
+  orderField.replaceChildren(...free.map((order) => new Option(order, order)));
+  submit.disabled = free.length === 0;
+  if (!free.length) feedback(formFeedback, "Tüm demo siparişleri kullanıldı.", "pending");
 }
 
 async function refreshReviews() {
   feedback(listFeedback, "");
   try {
     const reviews = await api(reviewsPath);
+    fillOrders(new Set(reviews.map((r) => r.orderId)));
     const cards = reviews.map(renderReview);
     if (!cards.length) {
       const empty = document.createElement("p");
@@ -146,14 +194,13 @@ form.addEventListener("submit", async (event) => {
     const orderId = orderField.value;
     await api("/api/reviews", { sku, orderId, rating: Number(form.elements.rating.value), text: form.elements.comment.value });
     feedback(formFeedback, "Yorum Devnet’e yazıldı.", "success");
-    await refreshReviews();
+    form.elements.comment.value = "";
+    await Promise.all([refreshReviews(), refreshStats()]);
   } catch (error) {
     feedback(formFeedback, error.message, "error");
   } finally {
-    submit.disabled = false;
+    submit.disabled = orderField.options.length === 0;
   }
 });
 
-for (const order of demoOrders) orderField.add(new Option(order, order));
-submit.disabled = false;
-await refreshReviews();
+await Promise.all([refreshReviews(), refreshStats()]);
