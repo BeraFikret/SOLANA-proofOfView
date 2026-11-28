@@ -13,7 +13,7 @@ Mağazalar kendi veritabanındaki yorumları sessizce silebiliyor ya da değişt
 4. **Kaldırma:** Moderatör uygunsuz yorumu kaldırır. Metin silinir, puan ve kaldırma kaydı zincirde kalır, kaldırılan yorum sayısı herkese görünür.
 
 ## 3 dakikalık demo akışı
-Hazırlık: sunucu çalışıyor (`cd backend && node src/server.mjs`), iki sekme açık: `http://localhost:3000/` (mağaza) ve `http://localhost:3000/?mod=1` (moderatör). İnternet var. Yedek: `/classic.html`.
+Hazırlık (sunumdan 1 saat önce): `cd backend && node scripts/preflight.mjs` ile `HAZIR` görmeden başlama. Sunum için **taze bir ürün** aç: `node scripts/add-product.mjs SKU-1010 "Patika Kablosuz Kulaklık"` (önce `--dry-run`), sunucuyu yeniden başlat ve bu ürünle **hiç deneme yapma**. Prova için ayrı bir ürün kullan (ör. SKU-1005). Sunucu terminalinde yazan moderatör parolasını hazır tut. İki sekme: `http://localhost:3000/?sku=SKU-1010` (mağaza) ve `http://localhost:3000/?sku=SKU-1010&mod=1` (moderatör). İnternet var. Yedek: `/classic.html` ve ekran kaydı videosu.
 
 1. **Sahte sipariş:** Uydurma bir sipariş numarası (ör. ORD-9999) ya da iptal edilmiş bir sipariş (DEMO-1009) ile yorum yazmayı dene. Mağaza kayıtlarında yok ya da yorum için uygun değil denir, zincire hiçbir şey yazılmaz. Yanlış fatura kodu da reddedilir.
 2. **Gerçek sipariş, temiz yorum:** Sağdaki “Demo: müşterinin fatura listesi”nden teslim edilmiş bir siparişe tıkla (numara ve fatura kodu forma dolar). “Kulaklık uzun kullanımda rahattı.” yaz, gönder. “Doğrulandı” çıkar. “Explorer işlemi” bağlantısıyla zincirdeki kaydı göster. Aynı siparişle ikinci yorum denenirse reddedilir.

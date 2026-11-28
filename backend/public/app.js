@@ -1,4 +1,5 @@
-const sku = "SKU-1001";
+const sku = new URLSearchParams(location.search).get("sku") ?? "SKU-1001"; // ?sku=SKU-1005 ile başka bir ürüne bakılır
+document.querySelector("#sku-label").textContent = sku;
 const reviewsPath = `/api/products/${sku}/reviews`;
 const modMode = new URLSearchParams(location.search).has("mod"); // ?mod=1 -> moderatör ve saldırı düğmeleri
 const moderationReasons = {

@@ -185,3 +185,9 @@ cd backend && node scripts/try-chain.mjs   # zincirden okur ve doğrular (anahta
 - `POST /api/reviews` gövdesine `code` (fatura doğrulama kodu) eklendi. Yeni yanıt: 403 `{ error: ORDER_NOT_FOUND | ORDER_SKU_MISMATCH | ORDER_CODE_INVALID | ORDER_NOT_ELIGIBLE, message }`. Sıra: doğrulama -> sipariş kontrolü -> moderasyon -> zincir. Moderasyon reddi (422) siparişi harcamaz.
 - `GET /api/demo/orders?sku=` -> demo "fatura listesi" `[{ orderId, sku, status, code, customer, date, reviewed }]` (yalnızca demo; gerçek sistemde yok).
 - Sınır: kodlar dosyada düz yazı, deneme sayısı sınırlı değil. Gerçek sistemde sipariş bilgisini mağazanın sipariş/e-fatura sistemi verir.
+
+## Güvenlik, ön kontrol ve taze ürün (28 Kasım, akşam)
+- **Moderatör parolası:** `POST /api/admin/redact` ve `POST /api/demo/tamper` artık `X-Admin-Token` başlığı ister (yoksa/yanlışsa 401 UNAUTHORIZED). Parola `ADMIN_TOKEN` ortam değişkeninden, yoksa `backend/.local/admin-token.txt` dosyasından gelir (ilk açılışta üretilir, git'e girmez) ve sunucu açılışında terminale yazılır. Sayfada `?mod=1` ile parola alanı çıkar.
+- **CORS** varsayılan olarak kapalı (sayfalar aynı sunucudan gelir). Ayrı geliştirme sunucusu için: `CORS_ORIGIN=http://localhost:5173`.
+- **Ön kontrol:** `cd backend && node scripts/preflight.mjs`: Node, dosyalar, anahtar-adres eşleşmesi, devnet erişimi, program/mağaza/ürün hesapları, relayer bakiyesi, testler, sunucu ve sayfalar. Para harcamaz, yazmaz. `HAZIR` görmeden sunuma başlama.
+- **Yeni ürün:** `node scripts/add-product.mjs SKU-1010 "Ad" [sipariş sayısı] [--dry-run]` zincire ürün kaydeder (authority öder), `config.devnet.json` ve `data/orders.json` dosyalarını günceller. Sunucuyu yeniden başlat. Mağaza sayfası `?sku=SKU-1010` ile o ürüne bakar. Sunum için hep taze bir ürün kullan; prova için ayrı bir ürün.

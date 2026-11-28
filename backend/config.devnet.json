@@ -24,6 +24,12 @@
       "name": "Mekanik Klavye",
       "productIdHashHex": "eeb6d3fcdb145c6b00da6695c4d4276523de7c304034e5e15b7eba2c610f0aa3",
       "pda": "H7CuUCM7CN3fwDhJnXuwwSFjHuWNBFrbouMKeYukHpws"
+    },
+    {
+      "sku": "SKU-1005",
+      "name": "Patika Kablosuz Kulaklık",
+      "productIdHashHex": "bd3cfeb9f0ace466f057c768241a9498236e47fd9762fb0c4534f1b86f78cf0c",
+      "pda": "CukG4T3npnVPK9Zb58pFDm51T1h9nzSqve6UHSK9iNfG"
     }
   ]
 }
