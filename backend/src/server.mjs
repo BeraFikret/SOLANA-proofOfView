@@ -92,12 +92,14 @@ async function listProducts() {
 
 async function listReviews(sku) {
   const rows = await db.getReviews(sku);
+  const productAddress = cfg.products.find((p) => p.sku === sku)?.pda ?? null;
   const out = await Promise.all(rows.map(async (r) => {
     const base = { orderId: r.orderId, rating: r.rating, createdAt: r.createdAt, signature: r.signature ?? null, reviewAddress: r.reviewAddress ?? null };
     if (r.status === "Redacted" || !r.text || !r.saltHex) return { ...base, text: null, status: "Redacted", verified: null };
     const v = await verifyReview({ sku, orderId: r.orderId, text: r.text, saltHex: r.saltHex });
     if (v.status === "Redacted") return { ...base, text: null, status: "Redacted", verified: null };
-    return { ...base, text: r.text, status: "Active", verified: v.ok };
+    // salt yalnızca yayında olan yorumda açılır: metin zaten herkese açık, kaldırılınca metin ve salt silinir.
+    return { ...base, text: r.text, status: "Active", verified: v.ok, saltHex: r.saltHex, productAddress };
   }));
   return out.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }

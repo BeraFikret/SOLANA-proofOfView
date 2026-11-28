@@ -1,5 +1,6 @@
 const sku = new URLSearchParams(location.search).get("sku") ?? "SKU-1001"; // ?sku=SKU-1005 ile başka bir ürüne bakılır
 document.querySelector("#sku-label").textContent = sku;
+import { verifyInBrowser, renderProof } from "./verify-browser.js";
 const reviewsPath = `/api/products/${sku}/reviews`;
 const modMode = new URLSearchParams(location.search).has("mod"); // ?mod=1 -> moderatör ve saldırı düğmeleri
 const moderationReasons = {
@@ -109,6 +110,22 @@ function renderReview(review) {
   const originalButton = card.querySelector(".verify");
   const candidateButton = card.querySelector(".verify-candidate");
   const tamper = card.querySelector(".tamper");
+  const browserButton = card.querySelector(".verify-browser");
+  const browserProof = card.querySelector(".browser-proof");
+  browserButton.addEventListener("click", async () => {
+    browserButton.disabled = true;
+    feedback(note, "Devnet hesabı tarayıcıdan doğrudan okunuyor…");
+    try {
+      const result = await verifyInBrowser({ text: review.text, saltHex: review.saltHex, reviewAddress: review.reviewAddress, productAddress: review.productAddress, rating: review.rating });
+      if (result.notFound) { feedback(note, "Bu hesap zincirde bulunamadı.", "error"); return; }
+      feedback(note, "");
+      renderProof(browserProof, result);
+    } catch (error) {
+      feedback(note, error.message, "error");
+    } finally {
+      browserButton.disabled = false;
+    }
+  });
 
   comment.textContent = review.text;
   candidate.value = review.text ?? "";
@@ -120,6 +137,8 @@ function renderReview(review) {
     comment.textContent = "Bu yorum zincirde kaldırıldı.";
     tamper.hidden = true;
     originalButton.hidden = true;
+    browserButton.hidden = true;
+    browserProof.hidden = true;
   }
   if (review.status === "Redacted") markRedacted();
   else setStatus(badge, review.verified ? "verified" : "mismatch");
