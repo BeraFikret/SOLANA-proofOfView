@@ -57,11 +57,14 @@
           </template>
         </div>
 
+        <div class="side">
         <form id="review-form" class="card form-card">
           <h3>Yorum yaz</h3>
-          <p class="muted">Bu formda önceden tanımlanmış demo siparişleri kullanılır.</p>
-          <label for="order">Demo siparişi</label>
-          <select id="order" name="orderId" required></select>
+          <p class="muted">Yorum hakkı yalnızca teslim edilmiş gerçek siparişe verilir. Mağaza, sipariş numarasını ve fatura doğrulama kodunu kendi kayıtlarıyla karşılaştırır.</p>
+          <label for="order">Sipariş numarası</label>
+          <input id="order" name="orderId" required autocomplete="off" maxlength="40" placeholder="Örn. DEMO-1001">
+          <label for="code">Fatura doğrulama kodu</label>
+          <input id="code" name="code" required autocomplete="off" maxlength="40" placeholder="Faturanın altındaki kod">
           <label for="rating">Puan</label>
           <select id="rating" name="rating" required>
             <option value="5">5 yıldız</option><option value="4">4 yıldız</option><option value="3">3 yıldız</option>
@@ -72,6 +75,12 @@
           <button type="submit" class="button primary" disabled>Yorumu gönder</button>
           <p id="form-feedback" class="feedback" role="status"></p>
         </form>
+        <details class="card demo-orders">
+          <summary>Demo: müşterinin fatura listesi</summary>
+          <p class="muted">Gerçek sistemde bu bilgiler müşterinin faturasında ya da e-postasında bulunur. Satıra tıklayınca forma doldurulur; kasıtlı olarak iptal edilmiş ve kargodaki siparişler de var.</p>
+          <ul id="demo-orders" class="order-list"></ul>
+        </details>
+        </div>
       </div>
     </section>
 

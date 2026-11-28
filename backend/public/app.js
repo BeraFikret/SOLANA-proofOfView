@@ -1,6 +1,5 @@
 const sku = "SKU-1001";
 const reviewsPath = `/api/products/${sku}/reviews`;
-const demoOrders = Array.from({ length: 12 }, (_, i) => `DEMO-${1001 + i}`);
 const modMode = new URLSearchParams(location.search).has("mod"); // ?mod=1 -> moderatör ve saldırı düğmeleri
 const moderationReasons = {
   KUFUR_HAKARET: "küfür veya hakaret içeriyor",
@@ -16,6 +15,9 @@ const reviewList = document.querySelector("#review-list");
 const listFeedback = document.querySelector("#review-list-status");
 const template = document.querySelector("#review-template");
 const orderField = form.elements.orderId;
+const codeField = form.elements.code;
+const orderList = document.querySelector("#demo-orders");
+const orderStatus = { delivered: "Teslim edildi", cancelled: "İptal edildi", shipped: "Kargoda" };
 const productStats = document.querySelector("#product-stats");
 
 const labels = {
@@ -38,6 +40,7 @@ async function api(path, body) {
   const data = await response.json();
   if (response.ok || data.status) return data;
   if (response.status === 422) throw new Error(`Yorum yayınlanmadı: ${moderationReasons[data.reason] ?? "uygun değil"}. Düzenleyip tekrar deneyebilirsin.`);
+  if (response.status === 403) throw new Error(data.message || "Sipariş doğrulanamadı.");
   if (response.status === 409) throw new Error("Bu sipariş için zaten yorum var.");
   if (response.status === 503) throw new Error("Devnet hesabına erişilemiyor. Tekrar dene.");
   if (response.status >= 500) throw new Error("Sunucu işlemi tamamlayamadı. Devnet erişimini ve imza dosyalarını kontrol et.");
@@ -161,18 +164,28 @@ async function refreshStats() {
   } catch { /* istatistik yoksa sayfa yine çalışır */ }
 }
 
-function fillOrders(used) {
-  const free = demoOrders.filter((order) => !used.has(order));
-  orderField.replaceChildren(...free.map((order) => new Option(order, order)));
-  submit.disabled = free.length === 0;
-  if (!free.length) feedback(formFeedback, "Tüm demo siparişleri kullanıldı.", "pending");
+async function loadDemoOrders() {
+  try {
+    const orders = await api(`/api/demo/orders?sku=${encodeURIComponent(sku)}`);
+    orderList.replaceChildren(...orders.map((order) => {
+      const row = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.disabled = order.reviewed;
+      const state = order.reviewed ? "Yorum yazıldı" : orderStatus[order.status] ?? order.status;
+      button.textContent = `${order.orderId} · ${order.customer} · ${state}`;
+      button.addEventListener("click", () => { orderField.value = order.orderId; codeField.value = order.code; });
+      row.append(button);
+      return row;
+    }));
+  } catch { /* fatura listesi yoksa form elle de doldurulabilir */ }
 }
 
 async function refreshReviews() {
   feedback(listFeedback, "");
   try {
     const reviews = await api(reviewsPath);
-    fillOrders(new Set(reviews.map((r) => r.orderId)));
+    loadDemoOrders();
     const cards = reviews.map(renderReview);
     if (!cards.length) {
       const empty = document.createElement("p");
@@ -192,15 +205,18 @@ form.addEventListener("submit", async (event) => {
   feedback(formFeedback, "Yorum Solana Devnet’e gönderiliyor…");
   try {
     const orderId = orderField.value;
-    await api("/api/reviews", { sku, orderId, rating: Number(form.elements.rating.value), text: form.elements.comment.value });
+    await api("/api/reviews", { sku, orderId, rating: Number(form.elements.rating.value), text: form.elements.comment.value, code: codeField.value });
     feedback(formFeedback, "Yorum Devnet’e yazıldı.", "success");
     form.elements.comment.value = "";
+    orderField.value = "";
+    codeField.value = "";
     await Promise.all([refreshReviews(), refreshStats()]);
   } catch (error) {
     feedback(formFeedback, error.message, "error");
   } finally {
-    submit.disabled = orderField.options.length === 0;
+    submit.disabled = false;
   }
 });
 
+submit.disabled = false;
 await Promise.all([refreshReviews(), refreshStats()]);

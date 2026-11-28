@@ -15,15 +15,16 @@ Mağazalar kendi veritabanındaki yorumları sessizce silebiliyor ya da değişt
 ## 3 dakikalık demo akışı
 Hazırlık: sunucu çalışıyor (`cd backend && node src/server.mjs`), iki sekme açık: `http://localhost:3000/` (mağaza) ve `http://localhost:3000/?mod=1` (moderatör). İnternet var. Yedek: `/classic.html`.
 
-1. **Temiz yorum:** Mağaza sayfasında "Kulaklık uzun kullanımda rahattı." yaz, gönder. "Doğrulandı" çıkar. "Explorer işlemi" bağlantısıyla zincirdeki kaydı göster.
-2. **Küfürlü yorum:** Küfür içeren bir yorum dene. Sebebiyle reddedilir, zincire hiçbir şey yazılmaz.
-3. **Metni değiştir:** Bir kartta "Metni değiştir ve tekrar doğrula" aç, metni değiştir, doğrula. İki hash farklı çıkar: "İçerik uyuşmuyor".
-4. **Veritabanı saldırısı:** Moderatör sekmesinde "Saldırı" düğmesine bas. Kart kırmızıya döner: mağaza metni değiştirdi, zincirdeki parmak izi değişmedi.
-5. **Moderatör kaldırması:** Filtrenin kaçırdığı bir yorumda "Moderatör olarak kaldır" de. Metin gider, puan kalır, özet satırı "N yorum kaldırıldı, kaldırılanlar hariç ortalama X" olur.
+1. **Sahte sipariş:** Uydurma bir sipariş numarası (ör. ORD-9999) ya da iptal edilmiş bir sipariş (DEMO-1009) ile yorum yazmayı dene. Mağaza kayıtlarında yok ya da yorum için uygun değil denir, zincire hiçbir şey yazılmaz. Yanlış fatura kodu da reddedilir.
+2. **Gerçek sipariş, temiz yorum:** Sağdaki “Demo: müşterinin fatura listesi”nden teslim edilmiş bir siparişe tıkla (numara ve fatura kodu forma dolar). “Kulaklık uzun kullanımda rahattı.” yaz, gönder. “Doğrulandı” çıkar. “Explorer işlemi” bağlantısıyla zincirdeki kaydı göster. Aynı siparişle ikinci yorum denenirse reddedilir.
+3. **Küfürlü yorum:** Geçerli bir siparişle küfür içeren bir yorum dene. Sebebiyle reddedilir, zincire hiçbir şey yazılmaz ve sipariş harcanmaz.
+4. **Metni değiştir:** Bir kartta “Metni değiştir ve tekrar doğrula” aç, metni değiştir, doğrula. İki hash farklı çıkar: “İçerik uyuşmuyor”.
+5. **Veritabanı saldırısı:** Moderatör sekmesinde “Saldırı” düğmesine bas. Kart kırmızıya döner: mağaza metni değiştirdi, zincirdeki parmak izi değişmedi.
+6. **Moderatör kaldırması:** Filtrenin kaçırdığı bir yorumda “Moderatör olarak kaldır” de. Metin gider, puan kalır, özet satırı “N yorum kaldırıldı, kaldırılanlar hariç ortalama X” olur.
 
 ## Dürüst sınırlar (jüri sorarsa saklamayın)
 - **Tamper-evident, trustless değil:** Mağaza hâlâ metni değiştirebilir, ama bu fark edilir. Engellemiyoruz, kanıtlıyoruz.
-- **Prototipte sipariş doğrulaması yok:** "Sipariş gerçek" imzası backend'de otomatik atılıyor. Gerçek sistemde mağazanın sipariş/e-fatura sistemi verir.
+- **Sipariş doğrulaması demo düzeyinde:** Mağazanın sipariş sistemini `backend/data/orders.json` temsil ediyor (sipariş var mı, bu ürüne mi ait, fatura kodu doğru mu, teslim edilmiş mi). “Sipariş gerçek” imzası yalnızca bu kontrolden geçince atılıyor. Gerçek sistemde bunu mağazanın sipariş ve e-fatura sistemi verir. Kodlar dosyada düz yazı duruyor ve deneme sayısı sınırlı değil; gerçek sistemde ikisi de olmaz.
 - **Moderasyon kelime ve kalıp tabanlı:** Bir kısmını kaçırabilir. İkinci savunma hattı moderatör kaldırması. Üretimde makine öğrenmesi modeli de eklenir.
 - **Kaldırılan yorumun puanı ortalamada kalır:** Bilinçli tasarım, şeffaflık için. İki ortalama da gösteriliyor.
 - **Devnet:** Gerçek para yok, ücretleri sunucu (relayer) öder, kullanıcıdan cüzdan istemiyoruz.
@@ -34,3 +35,4 @@ Hazırlık: sunucu çalışıyor (`cd backend && node src/server.mjs`), iki sekm
 - **KVKK / silme hakkı?** Metin zincirde değil. Metnin tuzu (salt) silinince parmak izi geri çözülemez, yani veri fiilen silinmiş olur.
 - **Aynı kişi birden fazla yorum yazabilir mi?** Her gerçek siparişe bir yorum. Birden fazla sipariş varsa birden fazla yorum, kasıtlı.
 - **Maliyet?** İşlem başına çok küçük bir ücret, mağaza ya da platform öder.
+- **Sipariş gerçek mi, nasıl anlıyorsunuz?** Mağazanın kendi sipariş kaydıyla karşılaştırıyoruz: sipariş var mı, bu ürüne mi ait, fatura kodu doğru mu, teslim edilmiş mi. Hepsi geçerse “sipariş gerçek” imzası atılır; yorum hakkı zincirde bu siparişe bağlanır ve ikinci kez kullanılamaz.

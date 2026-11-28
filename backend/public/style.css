@@ -82,3 +82,11 @@ textarea { resize: vertical; }
 
 .mod-bar { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #c3cec2; }
 .button.danger { color: var(--error); border-color: #e4bdb7; }
+
+.form-card input { background: #fafbf8; border: 1px solid #c6d1c3; border-radius: 7px; padding: 8px 10px; width: 100%; color: var(--ink); }
+.side { display: grid; gap: 16px; }
+.demo-orders summary { cursor: pointer; font-weight: 680; color: var(--green); }
+.order-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.order-list button { width: 100%; text-align: left; border: 1px solid #c3cec2; background: var(--surface); border-radius: 8px; padding: 8px 10px; font-size: .9rem; cursor: pointer; }
+.order-list button:hover:not(:disabled) { background: var(--light); }
+.order-list button:disabled { opacity: .5; cursor: default; }

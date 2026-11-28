@@ -176,3 +176,12 @@ cd backend && node scripts/try-chain.mjs   # zincirden okur ve doğrular (anahta
 
 ## 12. Sözlük (insan okuyucu için)
 **Hash:** metnin parmak izi, tek harf değişse tamamen değişir. **PDA:** programın türettiği, zincirdeki kayıt adresi. **Relayer:** işlem ücretini ödeyen hesap. **Attester:** siparişi onaylayan taraf (gerçek hayatta e-ticaret firması). **Devnet:** parasız test ağı. **Redact:** yorumu kaldır, ama kaldırıldığını sakla.
+
+## Sipariş doğrulama (28 Kasım, akşam): yukarıdaki HTTP sözleşmesini günceller
+"Sipariş gerçek" imzası (attester) artık yalnızca mağaza sipariş kaydı onaylarsa atılır.
+- `backend/data/orders.json`: demo sipariş kaydı (orderId, sku, status: delivered|cancelled|shipped, code, customer, date).
+- `backend/src/orders.mjs`: `checkOrder({ sku, orderId, code })` sırayla: sipariş var mı, bu ürüne mi ait, fatura kodu doğru mu, teslim edilmiş mi. `ORDER_CHECK=off` ile kapatılır (yalnızca test için).
+- `backend/scripts/orders-test.mjs`: `node scripts/orders-test.mjs`.
+- `POST /api/reviews` gövdesine `code` (fatura doğrulama kodu) eklendi. Yeni yanıt: 403 `{ error: ORDER_NOT_FOUND | ORDER_SKU_MISMATCH | ORDER_CODE_INVALID | ORDER_NOT_ELIGIBLE, message }`. Sıra: doğrulama -> sipariş kontrolü -> moderasyon -> zincir. Moderasyon reddi (422) siparişi harcamaz.
+- `GET /api/demo/orders?sku=` -> demo "fatura listesi" `[{ orderId, sku, status, code, customer, date, reviewed }]` (yalnızca demo; gerçek sistemde yok).
+- Sınır: kodlar dosyada düz yazı, deneme sayısı sınırlı değil. Gerçek sistemde sipariş bilgisini mağazanın sipariş/e-fatura sistemi verir.

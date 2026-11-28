@@ -58,7 +58,9 @@
     <form id="form">
       <h3>Yorum yaz</h3>
       <label>Sipariş no (her siparişe tek yorum hakkı)</label>
-      <div class="row"><input id="orderId" maxlength="40"><button type="button" id="newOrder" title="Yeni demo sipariş no">↻</button></div>
+      <div class="row"><input id="orderId" maxlength="40"><button type="button" id="newOrder" title="Sıradaki demo siparişi">↻</button></div>
+      <label>Fatura doğrulama kodu</label>
+      <input id="code" maxlength="40" placeholder="Faturanın altındaki kod">
       <label>Puan</label>
       <div class="rate" id="rate"></div>
       <label>Yorum</label>
@@ -84,7 +86,11 @@ async function api(path, body) {
   return { status: r.status, data };
 }
 function say(kind, text) { const m = $("msg"); m.className = kind; m.textContent = text; }
-function newOrderId() { $("orderId").value = "ORD-" + Math.floor(1000 + Math.random() * 9000); }
+async function newOrderId() { // sıradaki teslim edilmiş ve yorumlanmamış demo siparişini (ve fatura kodunu) forma doldurur
+  const r = await api(`/api/demo/orders?sku=${encodeURIComponent(sku ?? "SKU-1001")}`);
+  const next = (r.data ?? []).find((o) => o.status === "delivered" && !o.reviewed);
+  $("orderId").value = next?.orderId ?? ""; $("code").value = next?.code ?? "";
+}
 
 function renderRate() {
   $("rate").innerHTML = [1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" class="${n <= rating ? "on" : ""}">★</button>`).join("");
@@ -126,6 +132,7 @@ async function refresh() {
   $("listTitle").textContent = `${cur.name}: yorumlar`;
   const r = await api(`/api/products/${encodeURIComponent(sku)}/reviews`);
   const list = r.status === 200 ? r.data : [];
+  newOrderId();
   $("reviews").innerHTML = list.length ? list.map(reviewHtml).join("") : `<div class="empty">Henüz yorum yok. İlk yorumu sen yaz.</div>`;
   $("reviews").querySelectorAll("button[data-act]").forEach((b) => b.onclick = () => act(b));
 }
@@ -146,9 +153,10 @@ $("form").onsubmit = async (e) => {
   e.preventDefault();
   const btn = $("submit"); btn.disabled = true; say("info", "Moderasyon kontrol ediliyor, zincire yazılıyor…");
   try {
-    const { status, data } = await api("/api/reviews", { sku, orderId: $("orderId").value.trim(), rating, text: $("text").value });
+    const { status, data } = await api("/api/reviews", { sku, orderId: $("orderId").value.trim(), rating, text: $("text").value, code: $("code").value });
     if (status === 201) { say("ok", "Yorum zincire yazıldı."); $("text").value = ""; newOrderId(); await refresh(); }
     else if (status === 422) say("err", "Yorum yayınlanmadı: " + (REASONS[data.reason] ?? "uygun değil") + ". Düzenleyip tekrar deneyebilirsin.");
+    else if (status === 403) say("err", data?.message ?? "Sipariş doğrulanamadı.");
     else if (status === 409) say("err", "Bu sipariş için zaten bir yorum yazılmış. Her siparişe tek yorum hakkı var.");
     else say("err", "Hata: " + (data?.error ?? status));
   } catch { say("err", "Sunucuya ulaşılamadı."); }

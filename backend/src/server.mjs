@@ -4,6 +4,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { checkOrder, listOrders } from "./orders.mjs";
 import { readProduct, readReview, submitReview, redactReview, verifyReview } from "./chain.mjs";
 
 const ROOT = path.join(import.meta.dirname, "..");
@@ -110,6 +111,10 @@ async function createReview(body) {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw bad("rating 1-5 tam sayı olmalı");
   if (typeof text !== "string") throw bad("text zorunlu");
 
+  // Mağaza sipariş kaydı: "sipariş gerçek" imzası (attester) yalnızca geçerli, teslim edilmiş ve kodu doğru siparişe atılır.
+  const order = checkOrder({ sku, orderId, code: body.code });
+  if (!order.ok) return [403, { error: order.error, message: order.message }];
+
   const m = await moderate(text);
   if (!m.ok) return [422, { ok: false, reason: m.reason, flags: m.flags }];
   if (await db.getReview(sku, orderId)) return [409, { error: "DUPLICATE_ORDER", message: "bu sipariş için zaten yorum var" }];
@@ -125,6 +130,11 @@ async function createReview(body) {
     throw e;
   }
   return [201, { review: r.review, signature: r.signature }];
+}
+
+// Demo: müşterinin "fatura listesi" (gerçek sistemde bu bilgi müşterinin faturasında/e-postasında olur).
+async function demoOrders(sku) {
+  return Promise.all(listOrders(sku).map(async (o) => ({ ...o, reviewed: Boolean(await db.getReview(o.sku, o.orderId)) })));
 }
 
 async function adminRedact(body) {
@@ -171,6 +181,7 @@ const server = http.createServer(async (req, res) => {
       const [status, result] = await verifyCandidate(verification[1], verification[2], await readBody(req));
       return send(res, status, result);
     }
+    if (req.method === "GET" && url.pathname === "/api/demo/orders") return send(res, 200, await demoOrders(url.searchParams.get("sku")));
     if (req.method === "POST" && url.pathname === "/api/reviews") { const [s, b] = await createReview(await readBody(req)); return send(res, s, b); }
     if (req.method === "POST" && url.pathname === "/api/admin/redact") { const [s, b] = await adminRedact(await readBody(req)); return send(res, s, b); }
     if (req.method === "POST" && url.pathname === "/api/demo/tamper") { const [s, b] = await demoTamper(await readBody(req)); return send(res, s, b); }

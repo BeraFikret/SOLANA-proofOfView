@@ -1,0 +1,106 @@
+[
+  {
+    "orderId": "DEMO-1001",
+    "sku": "SKU-1001",
+    "status": "delivered",
+    "code": "K7M2-9QXA",
+    "customer": "A. Yılmaz",
+    "date": "2026-11-10"
+  },
+  {
+    "orderId": "DEMO-1002",
+    "sku": "SKU-1001",
+    "status": "delivered",
+    "code": "P4TD-61ZW",
+    "customer": "M. Demir",
+    "date": "2026-11-11"
+  },
+  {
+    "orderId": "DEMO-1003",
+    "sku": "SKU-1001",
+    "status": "delivered",
+    "code": "H8RL-3NVC",
+    "customer": "E. Kaya",
+    "date": "2026-11-12"
+  },
+  {
+    "orderId": "DEMO-1004",
+    "sku": "SKU-1001",
+    "status": "delivered",
+    "code": "W2YB-70KF",
+    "customer": "S. Çelik",
+    "date": "2026-11-13"
+  },
+  {
+    "orderId": "DEMO-1005",
+    "sku": "SKU-1001",
+    "status": "delivered",
+    "code": "M9XE-4GQS",
+    "customer": "B. Aydın",
+    "date": "2026-11-14"
+  },
+  {
+    "orderId": "DEMO-1006",
+    "sku": "SKU-1001",
+    "status": "delivered",
+    "code": "T5JN-8CHU",
+    "customer": "Z. Şahin",
+    "date": "2026-11-15"
+  },
+  {
+    "orderId": "DEMO-1007",
+    "sku": "SKU-1001",
+    "status": "delivered",
+    "code": "B3VA-27PD",
+    "customer": "C. Arslan",
+    "date": "2026-11-16"
+  },
+  {
+    "orderId": "DEMO-1008",
+    "sku": "SKU-1001",
+    "status": "delivered",
+    "code": "R6ZK-51LM",
+    "customer": "D. Koç",
+    "date": "2026-11-17"
+  },
+  {
+    "orderId": "DEMO-1009",
+    "sku": "SKU-1001",
+    "status": "cancelled",
+    "code": "Q1NF-6DXT",
+    "customer": "F. Öztürk",
+    "date": "2026-11-18"
+  },
+  {
+    "orderId": "DEMO-1010",
+    "sku": "SKU-1001",
+    "status": "shipped",
+    "code": "G7HC-92WE",
+    "customer": "G. Polat",
+    "date": "2026-11-27"
+  },
+  {
+    "orderId": "DEMO-2001",
+    "sku": "SKU-1002",
+    "status": "delivered",
+    "code": "S3AK-58RB",
+    "customer": "H. Yıldız",
+    "date": "2026-11-12"
+  },
+  {
+    "orderId": "DEMO-2002",
+    "sku": "SKU-1002",
+    "status": "delivered",
+    "code": "L9PX-40CM",
+    "customer": "İ. Güneş",
+    "date": "2026-11-14"
+  },
+  {
+    "orderId": "DEMO-3001",
+    "sku": "SKU-1003",
+    "status": "delivered",
+    "code": "N6WD-17TY",
+    "customer": "K. Aksoy",
+    "date": "2026-11-15"
+  }
+]
