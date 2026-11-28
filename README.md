@@ -4,6 +4,27 @@
 
 Status: hackathon prototype running on **Solana devnet** (no real money). Program ID: `DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo`
 
+**Tech:** Rust / Anchor (Solana program), Node.js backend, plain HTML/JS frontend, WebCrypto in-browser verification.
+**On devnet:** program [`DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo`](https://explorer.solana.com/address/DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo?cluster=devnet) · merchant account [`6UqY7cbC4ivHtbSQvoy72yyKNzXBEHTNrTWScssycAoG`](https://explorer.solana.com/address/6UqY7cbC4ivHtbSQvoy72yyKNzXBEHTNrTWScssycAoG?cluster=devnet)
+
+## 30-second summary for reviewers
+
+- **One-line pitch:** product reviews you can **check instead of trust**: text off-chain, rating + SHA-256 fingerprint on Solana; any later edit is detected by anyone, in their own browser.
+- **What is built and working (devnet):** locked Anchor program (4 instructions, 8 tests), backend with order gate + moderation + chain writes, single-use e-mail review links, transparent moderator removals (reason, name, public note), in-browser verification, tamper demo, English storefront with 5 products.
+- **What is a demo simplification:** order data is a demo list (not a real e-commerce system), the "e-mail" is a demo inbox page, one shared moderator password. Details in [Known limits](#known-limits).
+- **Trying it:** reading and verifying work on any machine; publishing reviews needs role key files held by the team, so the **demo video** shows the complete write flow.
+
+### Check our claims yourself (about 5 minutes)
+
+| Claim | How to check |
+|---|---|
+| The program is deployed on devnet | Open the program link above. |
+| Fingerprint code is correct | `node backend/src/hash.test.mjs` prints V1–V3 OK (Node only, no install). |
+| Program rules: one review per order, rating 1–5, only attester/moderator may sign | `anchor test` (8 tests, see `programs/proofreview/tests/`). |
+| Profanity / personal data is stopped before the chain | `cd backend && node scripts/moderation-test.mjs` prints `MODERASYON TESTİ OK (39 temiz, 56 kötü)`. |
+| Order gate rejects fake, wrong-product, wrong-code, undelivered orders | `cd backend && node scripts/orders-test.mjs`. |
+| Reviews are verified without trusting our server | Read `backend/public/verify-browser.js`: it reads the review account from devnet and recomputes the hash with WebCrypto. |
+
 ## What it does
 
 | Problem in normal review systems | What ProofReview does |
@@ -100,8 +121,7 @@ backend/
   public/                  storefront, product page, mailbox demo, in-browser verifier (verify-browser.js)
   data/                    demo orders, word lists
   scripts/                 setup / add-product / add-orders / preflight / tests
-docs/                      pitch notes and the AI briefing for demo recording
-CONTEXT.md                 original engineering context (2026-11-28 checkpoint; the code has moved on, README is current)
+docs/                      DEMO.md (walkthrough + Q&A), SUNUM.md (Turkish pitch notes), CONTEXT.md (early engineering context)
 ```
 
 ## Rules for contributors

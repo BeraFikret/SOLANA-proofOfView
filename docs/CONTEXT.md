@@ -1,3 +1,5 @@
+> **Not:** Bu belge 2026-11-28 öğleden sonrasının bağlam özetidir, kod bundan sonra ilerledi. Güncel özet için ana dizindeki README.md dosyasına bak.
+
 > **Not:** Bu belge 2026-11-28 öğleden sonrasının bağlam özetidir, kod bundan sonra ilerledi. Güncel özet için README.md ve docs/AI-BRIEFING.md dosyalarına bak.
 
 # ProofReview: AI Bağlam ve Checkpoint Belgesi

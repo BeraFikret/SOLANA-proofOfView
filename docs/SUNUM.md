@@ -1,3 +1,5 @@
+> **Not:** Türkçe sunum notları, demo akışı eskidir (e-posta tek kullanımlık link akışından önce yazıldı). Güncel akış için DEMO.md dosyasına bak.
+
 # ProofReview: Sunum Notları
 
 ## Tek cümle
