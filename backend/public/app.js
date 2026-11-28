@@ -1,6 +1,6 @@
 const sku = new URLSearchParams(location.search).get("sku") ?? "SKU-1001"; // ?sku=SKU-1005 ile başka bir ürüne bakılır
 document.querySelector("#sku-label").textContent = sku;
-import { verifyInBrowser, renderProof } from "./verify-browser.js";
+import { verifyInBrowser, renderProof, readProductStats, renderChainCheck } from "./verify-browser.js";
 const reviewsPath = `/api/products/${sku}/reviews`;
 const modMode = new URLSearchParams(location.search).has("mod"); // ?mod=1 -> moderatör ve saldırı düğmeleri
 const moderationReasons = {
@@ -188,11 +188,24 @@ function renderReview(review) {
   return card;
 }
 
+const chainCheck = document.querySelector("#chain-check");
+let shownCount = null, productAddr = null, chainCheckRun = 0;
+async function updateChainCheck() {
+  if (shownCount === null || !productAddr) return;
+  const run = ++chainCheckRun;
+  try {
+    const stats = await readProductStats(productAddr);
+    if (run === chainCheckRun && stats) renderChainCheck(chainCheck, stats, shownCount);
+  } catch { chainCheck.hidden = true; } // RPC yoksa satır gizlenir, sayfa yine çalışır
+}
+
 async function refreshStats() {
   try {
     const products = await api("/api/products");
     const p = products.find((x) => x.sku === sku);
     if (!p) return;
+    productAddr = p.address ?? null;
+    updateChainCheck();
     const removed = (p.redactedCounts ?? []).reduce((a, b) => a + b, 0);
     const fmt = (n) => (n == null ? "-" : Number(n).toFixed(2));
     feedback(productStats, `Ortalama ${fmt(p.average)} ★ · ${p.totalReviews} yorum (puanlar zincirden okunur)` +
@@ -230,6 +243,8 @@ async function refreshReviews() {
       cards.push(empty);
     }
     reviewList.replaceChildren(...cards);
+    shownCount = reviews.length;
+    updateChainCheck();
   } catch (error) {
     feedback(listFeedback, error.message, "error");
   }

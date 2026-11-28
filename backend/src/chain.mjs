@@ -17,6 +17,15 @@ const MERCHANT = new PublicKey(cfg.merchant);
 const conn = new Connection(process.env.SOLANA_RPC ?? cfg.rpc, "confirmed");
 const SYS = SystemProgram.programId;
 
+// Herkese açık devnet RPC bazen hız sınırına takılır: okumalar kısa aralıklarla 3 kez denenir.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function retry(fn, tries = 3) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); }
+    catch (e) { if (i >= tries) throw e; await sleep(300 * i); }
+  }
+}
+
 // Kaldırma nedenleri: program sadece 1-3 kabul eder, anlamlar bizim sözleşmemiz.
 export const REDACTION = { KUFUR_HAKARET: 1, KISISEL_VERI: 2, SPAM_ALAKASIZ: 3 };
 
@@ -98,7 +107,7 @@ export async function redactReview({ sku, orderId, reason }) {
 
 export async function readReview({ sku, orderId }) {
   const address = reviewAddress(sku, orderId);
-  const info = await conn.getAccountInfo(address);
+  const info = await retry(() => conn.getAccountInfo(address));
   if (!info) return null;
   if (!info.owner.equals(PROGRAM_ID) || !info.data.subarray(0, 8).equals(reviewDiscriminator) ||
       !info.data.subarray(8, 40).equals(product(sku).key.toBuffer()) || info.data.length < 96) {
@@ -116,7 +125,7 @@ const avg = (c) => {
 
 export async function readProduct(sku) {
   const p = product(sku);
-  const info = await conn.getAccountInfo(p.key);
+  const info = await retry(() => conn.getAccountInfo(p.key));
   if (!info) return null;
   const s = decodeProductStats(info.data);
   const publicCounts = s.ratingCounts.map((c, i) => c - s.redactedCounts[i]);
@@ -130,4 +139,29 @@ export async function verifyReview({ sku, orderId, text, saltHex }) {
   const computed = commentHash(normalizeComment(text), reviewAddress(sku, orderId).toBase58(), Buffer.from(saltHex, "hex")).toString("hex");
   return { ok: computed === onChain.commentHashHex, status: onChain.status, rating: onChain.rating,
            onChainHashHex: onChain.commentHashHex, computedHashHex: computed };
+}
+
+// Birçok yorumu tek RPC çağrısıyla (100'lük gruplar) okuyup doğrular: sayfa açılışında N çağrı yerine 1 çağrı.
+// Dönüş: orderId -> verifyReview ile aynı biçimde sonuç ({ok,status,rating,...} ya da {ok:false,reason}).
+export async function verifyReviews(sku, items) {
+  const out = new Map();
+  const productKey = product(sku).key.toBuffer();
+  for (let i = 0; i < items.length; i += 100) {
+    const chunk = items.slice(i, i + 100);
+    const addrs = chunk.map((it) => reviewAddress(sku, it.orderId));
+    const infos = await retry(() => conn.getMultipleAccountsInfo(addrs));
+    chunk.forEach((it, j) => {
+      const info = infos[j];
+      if (!info) return out.set(it.orderId, { ok: false, reason: "ZINCIRDE_YOK" });
+      if (!info.owner.equals(PROGRAM_ID) || !info.data.subarray(0, 8).equals(reviewDiscriminator) ||
+          !info.data.subarray(8, 40).equals(productKey) || info.data.length < 96) {
+        return out.set(it.orderId, { ok: false, reason: "INVALID_REVIEW_ACCOUNT" });
+      }
+      const onChain = decodeReview(info.data);
+      const computed = commentHash(normalizeComment(it.text), addrs[j].toBase58(), Buffer.from(it.saltHex, "hex")).toString("hex");
+      out.set(it.orderId, { ok: computed === onChain.commentHashHex, status: onChain.status, rating: onChain.rating,
+                            onChainHashHex: onChain.commentHashHex, computedHashHex: computed });
+    });
+  }
+  return out;
 }

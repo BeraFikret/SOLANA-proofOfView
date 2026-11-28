@@ -41,6 +41,7 @@ async function readAccount(address) {
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAccountInfo", params: [address, { encoding: "base64", commitment: "confirmed" }] }),
     });
   } catch { throw new Error("Devnet RPC'ye tarayıcıdan ulaşılamıyor."); }
+  if (res.status === 429) throw new Error("Devnet RPC hız sınırına takıldı, birkaç saniye sonra tekrar dene.");
   const json = await res.json();
   if (json.error) throw new Error("Devnet RPC hatası: " + (json.error.message ?? "bilinmiyor"));
   const v = json.result?.value;
@@ -97,4 +98,34 @@ export function renderProof(node, result) {
   const foot = document.createElement("small");
   foot.textContent = "Hesaplama bu sekmede yapıldı; sunucu yalnızca metni ve salt'ı verdi, kararı vermedi.";
   node.append(foot);
+}
+
+// ProductStats: merchant(32) productIdHash(32) ratingCounts(5xu32) redactedCounts(5xu32) totalReviews(u32) ...
+export async function readProductStats(productAddress) {
+  const acc = await readAccount(productAddress);
+  if (!acc || acc.owner !== PROGRAM_ID || acc.data.length < 117) return null;
+  const dv = new DataView(acc.data.buffer, acc.data.byteOffset, acc.data.byteLength);
+  const arr = (off) => Array.from({ length: 5 }, (_, i) => dv.getUint32(off + i * 4, true));
+  return { ratingCounts: arr(72), redactedCounts: arr(92) };
+}
+
+// Zincirdeki yorum sayısı ile sayfada gösterilen kart sayısı karşılaştırılır; kaldırmalar yıldız bazında gösterilir.
+export function renderChainCheck(node, { ratingCounts, redactedCounts }, shown) {
+  const total = ratingCounts.reduce((a, b) => a + b, 0);
+  node.replaceChildren();
+  node.hidden = false;
+  const line = document.createElement("div");
+  line.dataset.tone = total === shown ? "ok" : "bad";
+  line.textContent = total === shown
+    ? `✓ Zincirde ${total} yorum kaydı var, sayfada ${shown} yorum gösteriliyor (sayıyı tarayıcı zincirden kendisi okudu).`
+    : shown < total
+      ? `⚠ Zincirde ${total} yorum kaydı var ama sayfa yalnızca ${shown} tanesini gösteriyor. Sunucu bazı yorumları gizliyor olabilir.`
+      : `⚠ Sayfa ${shown} yorum gösteriyor ama zincirde yalnızca ${total} kayıt var.`;
+  node.append(line);
+  if (redactedCounts.some((c) => c > 0)) {
+    const detail = document.createElement("div");
+    detail.textContent = "Kaldırılan / toplam (yıldız bazında): " +
+      ratingCounts.map((c, i) => (c > 0 ? `${i + 1}★ ${redactedCounts[i]}/${c}` : null)).filter(Boolean).join(" · ");
+    node.append(detail);
+  }
 }

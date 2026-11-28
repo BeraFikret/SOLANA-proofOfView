@@ -99,3 +99,7 @@ textarea { resize: vertical; }
 .browser-proof [data-tone="bad"] { color: var(--error); font-weight: 650; }
 .browser-proof code { display: block; overflow-wrap: anywhere; color: var(--muted); }
 .browser-proof small { color: var(--muted); }
+
+.chain-check { display: grid; gap: 3px; margin: 4px 0 10px; font-size: .875rem; color: var(--muted); }
+.chain-check [data-tone="ok"] { color: var(--green); font-weight: 600; }
+.chain-check [data-tone="bad"] { color: var(--error); font-weight: 650; }

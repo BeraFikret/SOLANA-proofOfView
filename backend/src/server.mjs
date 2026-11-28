@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { checkOrder, listOrders } from "./orders.mjs";
-import { readProduct, readReview, submitReview, redactReview, verifyReview } from "./chain.mjs";
+import { readProduct, readReview, submitReview, redactReview, verifyReview, verifyReviews } from "./chain.mjs";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "config.devnet.json"), "utf8"));
@@ -85,7 +85,7 @@ const bad = (msg) => Object.assign(new Error(msg), { status: 400 });
 async function listProducts() {
   return Promise.all(cfg.products.map(async (p) => {
     const s = await readProduct(p.sku);
-    return { sku: p.sku, name: p.name, average: s.average, averageWithoutRedacted: s.averageWithoutRedacted,
+    return { sku: p.sku, name: p.name, address: s.address, average: s.average, averageWithoutRedacted: s.averageWithoutRedacted,
       totalReviews: s.totalReviews, ratingCounts: s.ratingCounts, redactedCounts: s.redactedCounts };
   }));
 }
@@ -93,10 +93,11 @@ async function listProducts() {
 async function listReviews(sku) {
   const rows = await db.getReviews(sku);
   const productAddress = cfg.products.find((p) => p.sku === sku)?.pda ?? null;
+  const batch = await verifyReviews(sku, rows.filter((r) => r.status !== "Redacted" && r.text && r.saltHex)); // tek RPC çağrısı
   const out = await Promise.all(rows.map(async (r) => {
     const base = { orderId: r.orderId, rating: r.rating, createdAt: r.createdAt, signature: r.signature ?? null, reviewAddress: r.reviewAddress ?? null };
     if (r.status === "Redacted" || !r.text || !r.saltHex) return { ...base, text: null, status: "Redacted", verified: null };
-    const v = await verifyReview({ sku, orderId: r.orderId, text: r.text, saltHex: r.saltHex });
+    const v = batch.get(r.orderId) ?? { ok: false, reason: "ZINCIRDE_YOK" };
     if (v.status === "Redacted") return { ...base, text: null, status: "Redacted", verified: null };
     // salt yalnızca yayında olan yorumda açılır: metin zaten herkese açık, kaldırılınca metin ve salt silinir.
     return { ...base, text: r.text, status: "Active", verified: v.ok, saltHex: r.saltHex, productAddress };
