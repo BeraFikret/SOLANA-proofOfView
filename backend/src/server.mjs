@@ -10,6 +10,11 @@ const ROOT = path.join(import.meta.dirname, "..");
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "config.devnet.json"), "utf8"));
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
+const PUBLIC = path.join(ROOT, "public");
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".ico": "image/x-icon", ".webp": "image/webp",
+  ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
 
 async function pick(name) {
   try {
@@ -64,7 +69,7 @@ async function listProducts() {
 async function listReviews(sku) {
   const rows = await db.getReviews(sku);
   const out = await Promise.all(rows.map(async (r) => {
-    const base = { orderId: r.orderId, rating: r.rating, createdAt: r.createdAt };
+    const base = { orderId: r.orderId, rating: r.rating, createdAt: r.createdAt, signature: r.signature ?? null };
     if (r.status === "Redacted" || !r.text || !r.saltHex) return { ...base, text: null, status: "Redacted", verified: null };
     const v = await verifyReview({ sku, orderId: r.orderId, text: r.text, saltHex: r.saltHex });
     if (v.status === "Redacted") return { ...base, text: null, status: "Redacted", verified: null };
@@ -121,10 +126,15 @@ const server = http.createServer(async (req, res) => {
   const parts = url.pathname.split("/").filter(Boolean);
   try {
     if (req.method === "OPTIONS") return send(res, 204, {});
-    if (req.method === "GET" && url.pathname === "/") {
-      const f = path.join(ROOT, "public", "index.html");
-      if (fs.existsSync(f)) { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); return res.end(fs.readFileSync(f)); }
-      return send(res, 200, { name: "ProofReview API", docs: "bkz. CONTEXT.md" });
+    if (req.method === "GET" && !url.pathname.startsWith("/api/")) {
+      const rel = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname).replace(/^\/+/, "");
+      const file = path.resolve(PUBLIC, rel);
+      if (file.startsWith(PUBLIC + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
+        res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] ?? "application/octet-stream" });
+        return res.end(fs.readFileSync(file));
+      }
+      if (url.pathname === "/") return send(res, 200, { name: "ProofReview API", docs: "bkz. CONTEXT.md" });
+      return send(res, 404, { error: "yok" });
     }
     if (req.method === "GET" && url.pathname === "/api/products") return send(res, 200, await listProducts());
     if (req.method === "GET" && parts[0] === "api" && parts[1] === "products" && parts[3] === "reviews") {
