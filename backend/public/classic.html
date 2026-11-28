@@ -46,6 +46,7 @@
 <body>
 <header>
   <h1>ProofReview</h1>
+  <input id="adminToken" type="password" autocomplete="off" placeholder="Moderatör parolası" style="float:right;width:220px">
   <p>Yorum metni zincirde değil; metnin parmak izi (hash) ve puan Solana devnet'te. Veritabanındaki bir yorum değiştirilirse parmak izi tutmaz ve kırmızı işaret çıkar.</p>
 </header>
 <main>
@@ -81,7 +82,8 @@ const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 const fmt = (n) => (n == null ? "-" : Number(n).toFixed(2));
 
 async function api(path, body) {
-  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  const admin = document.getElementById("adminToken")?.value.trim();
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json", ...(admin ? { "X-Admin-Token": admin } : {}) }, body: JSON.stringify(body) } : undefined);
   let data = null; try { data = await r.json(); } catch {}
   return { status: r.status, data };
 }
@@ -140,11 +142,12 @@ async function refresh() {
 async function act(btn) {
   const orderId = btn.dataset.order; btn.disabled = true;
   if (btn.dataset.act === "tamper") {
-    await api("/api/demo/tamper", { sku, orderId, text: "Ürün berbat, sakın almayın!" });
+    const t = await api("/api/demo/tamper", { sku, orderId, text: "Ürün berbat, sakın almayın!" });
+    if (t.status !== 200) alert(t.status === 401 ? "Moderatör parolası eksik ya da yanlış." : "İşlem başarısız: " + (t.data?.error ?? t.status));
   } else {
     const reason = Number(document.querySelector(`select[data-reason="${CSS.escape(orderId)}"]`).value);
     const r = await api("/api/admin/redact", { sku, orderId, reason });
-    if (r.status !== 200) alert("Kaldırılamadı: " + (r.data?.error ?? r.status));
+    if (r.status !== 200) alert(r.status === 401 ? "Moderatör parolası eksik ya da yanlış." : "Kaldırılamadı: " + (r.data?.error ?? r.status));
   }
   await refresh();
 }

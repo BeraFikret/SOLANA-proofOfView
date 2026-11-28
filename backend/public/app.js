@@ -19,6 +19,17 @@ const codeField = form.elements.code;
 const orderList = document.querySelector("#demo-orders");
 const orderStatus = { delivered: "Teslim edildi", cancelled: "İptal edildi", shipped: "Kargoda" };
 const productStats = document.querySelector("#product-stats");
+if (modMode) { // ?mod=1: moderatör parolası alanı (parola sunucu terminalinde yazar)
+  const label = document.createElement("label");
+  label.className = "mod-token";
+  label.append("Moderatör parolası ");
+  const input = document.createElement("input");
+  input.type = "password"; input.autocomplete = "off"; input.placeholder = "sunucu terminalindeki parola";
+  try { input.value = sessionStorage.getItem("proofreview-admin") ?? ""; } catch { /* önbellek yoksa boş kalır */ }
+  input.addEventListener("input", () => { try { sessionStorage.setItem("proofreview-admin", input.value.trim()); } catch { /* yoksay */ } });
+  label.append(input);
+  productStats.before(label);
+}
 
 const labels = {
   verified: ["Doğrulandı", "success"],
@@ -28,11 +39,15 @@ const labels = {
   redacted: ["Zincirde kaldırıldı", "pending"],
 };
 
+const adminHeader = () => {
+  try { const t = sessionStorage.getItem("proofreview-admin"); return t ? { "X-Admin-Token": t } : {}; } catch { return {}; }
+};
+
 async function api(path, body) {
   let response;
   try {
     response = await fetch(path, body === undefined ? {} : {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      method: "POST", headers: { "Content-Type": "application/json", ...adminHeader() }, body: JSON.stringify(body),
     });
   } catch {
     throw new Error("ProofReview API’ye ulaşılamıyor.");
@@ -40,6 +55,7 @@ async function api(path, body) {
   const data = await response.json();
   if (response.ok || data.status) return data;
   if (response.status === 422) throw new Error(`Yorum yayınlanmadı: ${moderationReasons[data.reason] ?? "uygun değil"}. Düzenleyip tekrar deneyebilirsin.`);
+  if (response.status === 401) throw new Error("Moderatör parolası eksik ya da yanlış.");
   if (response.status === 403) throw new Error(data.message || "Sipariş doğrulanamadı.");
   if (response.status === 409) throw new Error("Bu sipariş için zaten yorum var.");
   if (response.status === 503) throw new Error("Devnet hesabına erişilemiyor. Tekrar dene.");

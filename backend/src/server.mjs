@@ -4,6 +4,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { checkOrder, listOrders } from "./orders.mjs";
 import { readProduct, readReview, submitReview, redactReview, verifyReview } from "./chain.mjs";
 
@@ -11,6 +12,26 @@ const ROOT = path.join(import.meta.dirname, "..");
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "config.devnet.json"), "utf8"));
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
+
+// Moderatör parolası: ADMIN_TOKEN ortam değişkeni, yoksa backend/.local/admin-token.txt (ilk açılışta üretilir, git'e girmez).
+// Yalnızca /api/admin/redact ve /api/demo/tamper bu parolayı ister (X-Admin-Token başlığı).
+function loadAdminToken() {
+  if (process.env.ADMIN_TOKEN) return process.env.ADMIN_TOKEN;
+  const file = path.join(ROOT, ".local", "admin-token.txt");
+  try { const t = fs.readFileSync(file, "utf8").trim(); if (t) return t; } catch { /* ilk açılış */ }
+  const t = crypto.randomBytes(9).toString("base64url");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, t + "\n", { mode: 0o600 });
+  return t;
+}
+const ADMIN_TOKEN = loadAdminToken();
+const isAdmin = (req) => {
+  const a = Buffer.from(String(req.headers["x-admin-token"] ?? "")), b = Buffer.from(ADMIN_TOKEN);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+const UNAUTHORIZED = { error: "UNAUTHORIZED", message: "Moderatör parolası eksik ya da yanlış." };
+// CORS varsayılan olarak kapalı (sayfalar aynı sunucudan geliyor). Ayrı bir geliştirme sunucusu gerekirse: CORS_ORIGIN=http://localhost:5173
+const CORS_ORIGIN = process.env.CORS_ORIGIN ?? null;
 const PUBLIC = path.join(ROOT, "public");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
@@ -47,8 +68,10 @@ const hasSku = (sku) => cfg.products.some((p) => p.sku === sku);
 const ORDER_RE = /^[A-Za-z0-9_-]{3,40}$/;
 
 function send(res, status, body) {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" });
+  const headers = { "Content-Type": "application/json; charset=utf-8" };
+  if (CORS_ORIGIN) Object.assign(headers, { "Access-Control-Allow-Origin": CORS_ORIGIN,
+    "Access-Control-Allow-Headers": "Content-Type, X-Admin-Token", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" });
+  res.writeHead(status, headers);
   res.end(JSON.stringify(body));
 }
 async function readBody(req) {
@@ -183,12 +206,20 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "GET" && url.pathname === "/api/demo/orders") return send(res, 200, await demoOrders(url.searchParams.get("sku")));
     if (req.method === "POST" && url.pathname === "/api/reviews") { const [s, b] = await createReview(await readBody(req)); return send(res, s, b); }
-    if (req.method === "POST" && url.pathname === "/api/admin/redact") { const [s, b] = await adminRedact(await readBody(req)); return send(res, s, b); }
-    if (req.method === "POST" && url.pathname === "/api/demo/tamper") { const [s, b] = await demoTamper(await readBody(req)); return send(res, s, b); }
+    if (req.method === "POST" && url.pathname === "/api/admin/redact") { if (!isAdmin(req)) return send(res, 401, UNAUTHORIZED); const [s, b] = await adminRedact(await readBody(req)); return send(res, s, b); }
+    if (req.method === "POST" && url.pathname === "/api/demo/tamper") { if (!isAdmin(req)) return send(res, 401, UNAUTHORIZED); const [s, b] = await demoTamper(await readBody(req)); return send(res, s, b); }
     return send(res, 404, { error: "yok" });
   } catch (e) {
     if (!e.status) console.error(e);
     return send(res, e.status ?? 500, { error: e.message ?? String(e) });
   }
 });
-server.listen(PORT, HOST, () => console.log(`ProofReview sunucusu: http://${HOST}:${PORT}`));
+server.on("error", (e) => {
+  if (e.code === "EADDRINUSE") console.error(`Port ${PORT} dolu: eski sunucu hâlâ çalışıyor. Kapatmak için: pkill -f "src/server.mjs"`);
+  else console.error(e);
+  process.exit(1);
+});
+server.listen(PORT, HOST, () => {
+  console.log(`ProofReview sunucusu: http://${HOST}:${PORT}`);
+  console.log(`Moderatör sayfası: http://${HOST}:${PORT}/?mod=1   parola: ${ADMIN_TOKEN}`);
+});
