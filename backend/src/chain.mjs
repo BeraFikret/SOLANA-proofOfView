@@ -22,6 +22,7 @@ export const REDACTION = { KUFUR_HAKARET: 1, KISISEL_VERI: 2, SPAM_ALAKASIZ: 3 }
 
 const sha = (s) => createHash("sha256").update(s).digest();
 const disc = (name) => sha(`global:${name}`).subarray(0, 8);
+const reviewDiscriminator = sha("account:ReviewAccount").subarray(0, 8);
 const pda = (seeds) => PublicKey.findProgramAddressSync(seeds, PROGRAM_ID)[0];
 const meta = (pubkey, isSigner, isWritable) => ({ pubkey, isSigner, isWritable });
 const ix = (name, args, keys) =>
@@ -98,7 +99,14 @@ export async function redactReview({ sku, orderId, reason }) {
 export async function readReview({ sku, orderId }) {
   const address = reviewAddress(sku, orderId);
   const info = await conn.getAccountInfo(address);
-  return info ? { address: address.toBase58(), ...decodeReview(info.data) } : null;
+  if (!info) return null;
+  if (!info.owner.equals(PROGRAM_ID) || !info.data.subarray(0, 8).equals(reviewDiscriminator) ||
+      !info.data.subarray(8, 40).equals(product(sku).key.toBuffer()) || info.data.length < 96) {
+    throw Object.assign(new Error("ReviewAccount beklenen programa veya ürüne ait değil."), {
+      code: "INVALID_REVIEW_ACCOUNT",
+    });
+  }
+  return { address: address.toBase58(), ...decodeReview(info.data) };
 }
 
 const avg = (c) => {

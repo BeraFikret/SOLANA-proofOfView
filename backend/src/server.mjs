@@ -69,13 +69,38 @@ async function listProducts() {
 async function listReviews(sku) {
   const rows = await db.getReviews(sku);
   const out = await Promise.all(rows.map(async (r) => {
-    const base = { orderId: r.orderId, rating: r.rating, createdAt: r.createdAt, signature: r.signature ?? null };
+    const base = { orderId: r.orderId, rating: r.rating, createdAt: r.createdAt, signature: r.signature ?? null, reviewAddress: r.reviewAddress ?? null };
     if (r.status === "Redacted" || !r.text || !r.saltHex) return { ...base, text: null, status: "Redacted", verified: null };
     const v = await verifyReview({ sku, orderId: r.orderId, text: r.text, saltHex: r.saltHex });
     if (v.status === "Redacted") return { ...base, text: null, status: "Redacted", verified: null };
     return { ...base, text: r.text, status: "Active", verified: v.ok };
   }));
   return out.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+async function verifyCandidate(sku, orderId, body) {
+  if (!hasSku(sku) || !ORDER_RE.test(orderId)) return [404, { status: "not_found" }];
+  if (typeof body?.text !== "string" || Buffer.byteLength(body.text) > 9600) {
+    throw bad("Aday metin geçersiz veya çok büyük.");
+  }
+  const row = await db.getReview(sku, orderId);
+  if (!row) return [404, { status: "not_found" }];
+  if (row.status === "Redacted" || !row.saltHex) return [200, { status: "redacted" }];
+
+  let result;
+  try {
+    result = await verifyReview({ sku, orderId, text: body.text, saltHex: row.saltHex });
+  } catch (error) {
+    if (error.code === "INVALID_REVIEW_ACCOUNT") return [409, { status: "invalid_account" }];
+    throw Object.assign(new Error("Devnet hesabı okunamadı."), { status: 503 });
+  }
+  if (result.reason === "ZINCIRDE_YOK") return [404, { status: "not_found" }];
+  if (result.status === "Redacted") return [200, { status: "redacted" }];
+  return [200, {
+    status: result.ok && result.rating === row.rating ? "verified" : "mismatch",
+    onChainHashHex: result.onChainHashHex,
+    computedHashHex: result.computedHashHex,
+  }];
 }
 
 async function createReview(body) {
@@ -140,6 +165,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && parts[0] === "api" && parts[1] === "products" && parts[3] === "reviews") {
       if (!hasSku(parts[2])) return send(res, 404, { error: "bilinmeyen sku" });
       return send(res, 200, await listReviews(parts[2]));
+    }
+    const verification = url.pathname.match(/^\/api\/products\/([A-Za-z0-9_-]+)\/reviews\/([A-Za-z0-9_-]+)\/verify$/);
+    if (req.method === "POST" && verification) {
+      const [status, result] = await verifyCandidate(verification[1], verification[2], await readBody(req));
+      return send(res, status, result);
     }
     if (req.method === "POST" && url.pathname === "/api/reviews") { const [s, b] = await createReview(await readBody(req)); return send(res, s, b); }
     if (req.method === "POST" && url.pathname === "/api/admin/redact") { const [s, b] = await adminRedact(await readBody(req)); return send(res, s, b); }
