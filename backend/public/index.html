@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f3">
+  <title>Patika Demo Mağazası · ProofReview</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="/" aria-label="Patika demo mağazası"><span class="brand-icon" aria-hidden="true">⌁</span> PATİKA</a>
+    <span class="mode" role="status">Solana Devnet</span>
+  </div></header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="product-title">
+      <div class="product-image" role="img" aria-label="Taş kaide üzerinde orman yeşili kablosuz kulaklık"></div>
+      <div class="hero-copy">
+        <p class="eyebrow">PATİKA DEMO MAĞAZASI</p>
+        <h1 id="product-title">Patika Kablosuz Kulaklık</h1>
+        <p class="description">Orman yeşili, yastıklı kulak üstü kulaklık. SKU-1001.</p>
+        <a class="button primary" href="#reviews">Ürün yorumlarını gör</a>
+      </div>
+    </section>
+
+    <section id="reviews" aria-labelledby="reviews-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">PROOFREVIEW</p><h2 id="reviews-title">Ürün yorumları</h2></div>
+        <p>Mağazanın gösterdiği yorum metnini kayıtlı içerik hash’iyle karşılaştırın.</p>
+      </div>
+      <div class="review-layout">
+        <div>
+          <p id="review-list-status" class="feedback" role="status"></p>
+          <div id="review-list" class="review-list"></div>
+          <template id="review-template">
+            <article class="card review-card">
+              <div class="review-head">
+                <div><p class="stars"></p><p class="review-order"></p></div>
+                <span class="badge row-status"></span>
+              </div>
+              <p class="review-comment"></p>
+              <div class="actions">
+                <button type="button" class="button verify">Orijinal metni doğrula</button>
+                <a class="account-link" target="_blank" rel="noopener noreferrer" hidden>Explorer hesabı</a>
+                <a class="transaction-link" target="_blank" rel="noopener noreferrer" hidden>Explorer işlemi</a>
+              </div>
+              <details class="tamper">
+                <summary>Metni değiştir ve tekrar doğrula</summary>
+                <label class="candidate-label">Ekrandaki aday metin<textarea rows="3" maxlength="2400"></textarea></label>
+                <button type="button" class="button verify-candidate">Aday metni doğrula</button>
+              </details>
+              <p class="feedback verification-feedback" role="status"></p>
+              <div class="proof-hashes" hidden></div>
+            </article>
+          </template>
+        </div>
+
+        <form id="review-form" class="card form-card">
+          <h3>Yorum yaz</h3>
+          <p class="muted">Bu formda önceden tanımlanmış demo siparişleri kullanılır.</p>
+          <label for="order">Demo siparişi</label>
+          <select id="order" name="orderId" required></select>
+          <label for="rating">Puan</label>
+          <select id="rating" name="rating" required>
+            <option value="5">5 yıldız</option><option value="4">4 yıldız</option><option value="3">3 yıldız</option>
+            <option value="2">2 yıldız</option><option value="1">1 yıldız</option>
+          </select>
+          <label for="comment">Yorum metni</label>
+          <textarea id="comment" name="comment" rows="3" maxlength="2400" placeholder="Kulaklık uzun kullanımda rahattı." required></textarea>
+          <button type="submit" class="button primary" disabled>Yorumu gönder</button>
+          <p id="form-feedback" class="feedback" role="status"></p>
+        </form>
+      </div>
+    </section>
+
+  </main>
+  <footer class="wrap footer"><span>Patika demo mağazası</span><span>ProofReview · Anchor</span></footer>
+</body>
+</html>

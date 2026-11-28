@@ -44,3 +44,17 @@ anchor test                      # program testleri (Anchor 1.2.x, Solana CLI 4.
 
 ## Lisanslar
 Türkçe küfür sözlüğü (`backend/data/badwords.tr.txt`): LDNOOBW, CC BY 4.0, https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+
+## Patika tarayıcı demosu
+
+Bu dal `SKU-1001` için mağaza ekranını mevcut backend’de sunar. Node 20.20+ ve pnpm ile:
+
+```sh
+cd backend
+pnpm install --frozen-lockfile
+node src/server.mjs
+```
+
+[Mağazayı tarayıcıda aç](http://127.0.0.1:3000/). Ekipteki yedek ekran `/classic.html` adresindedir. Sunucu varsayılan yerel imza dosyası yollarını kullanır. Başka bir dizin kullanıyorsan `RELAYER_KEYPAIR` ve `ATTESTER_KEYPAIR` dosya yollarını ortam değişkeni olarak ver. `.env` kullanıyorsan sunucuyu `node --env-file=.env src/server.mjs` ile başlat.
+
+Ekran, yorumları mevcut listeleme ucundan okur ve mevcut `POST /api/reviews` üzerinden gönderir. Yorum kartında zincir hesabı ve işlem imzası varsa Explorer bağlantıları görünür. **Metni değiştir ve tekrar doğrula** kontrolü aday metni `POST /api/products/:sku/reviews/:orderId/verify` üzerinden karşılaştırır. Bu doğrulama ucu yalnızca okur. Aday metin tarayıcıda kalır ve mevcut yorum kaydı korunur.
