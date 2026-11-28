@@ -1,0 +1,17 @@
+.anchor
+.DS_Store
+target
+**/*.rs.bk
+node_modules
+test-ledger
+.yarn
+.surfpool
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*-keypair.json
+backend/node_modules
+backend/dist
