@@ -40,10 +40,10 @@ async function readAccount(address) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAccountInfo", params: [address, { encoding: "base64", commitment: "confirmed" }] }),
     });
-  } catch { throw new Error("Devnet RPC'ye tarayıcıdan ulaşılamıyor."); }
-  if (res.status === 429) throw new Error("Devnet RPC hız sınırına takıldı, birkaç saniye sonra tekrar dene.");
+  } catch { throw new Error("Cannot reach the Devnet RPC from the browser."); }
+  if (res.status === 429) throw new Error("Hit the Devnet RPC rate limit, try again in a few seconds.");
   const json = await res.json();
-  if (json.error) throw new Error("Devnet RPC hatası: " + (json.error.message ?? "bilinmiyor"));
+  if (json.error) throw new Error("Devnet RPC error: " + (json.error.message ?? "unknown"));
   const v = json.result?.value;
   if (!v) return null;
   return { owner: v.owner, data: Uint8Array.from(atob(v.data[0]), (c) => c.charCodeAt(0)) };
@@ -51,7 +51,7 @@ async function readAccount(address) {
 
 // ReviewAccount: 8 kimlik | product(32) | rating(1) | tags(4) | commentHash(32) | status(1) | ...
 export async function verifyInBrowser({ text, saltHex, reviewAddress, productAddress, rating }) {
-  if (!text || !saltHex || !reviewAddress) throw new Error("Bu yorum için doğrulama verisi yok.");
+  if (!text || !saltHex || !reviewAddress) throw new Error("No verification data for this review.");
   const [computed, account, disc] = await Promise.all([
     commentHashHex(text, reviewAddress, saltHex),
     readAccount(reviewAddress),
@@ -59,16 +59,16 @@ export async function verifyInBrowser({ text, saltHex, reviewAddress, productAdd
   ]);
   if (!account) return { notFound: true };
   const d = account.data;
-  if (d.length < 96) throw new Error("Hesap verisi beklenenden kısa.");
+  if (d.length < 96) throw new Error("Account data is shorter than expected.");
   const onChainHashHex = toHex(d.subarray(45, 77));
   const onChainRating = d[40];
   const redacted = d[77] !== 0;
   const checks = [
-    ["Hesabın sahibi ProofReview programı", account.owner === PROGRAM_ID],
-    ["Hesap türü ReviewAccount", toHex(d.subarray(0, 8)) === toHex(disc.subarray(0, 8))],
-    ...(productAddress ? [["Hesap bu ürüne ait", base58(d.subarray(8, 40)) === productAddress]] : []),
-    ["Zincirdeki puan ekrandakiyle aynı", onChainRating === rating],
-    ["Zincirdeki hash = tarayıcıda hesaplanan hash", onChainHashHex === computed],
+    ["Account is owned by the ProofReview program", account.owner === PROGRAM_ID],
+    ["Account type is ReviewAccount", toHex(d.subarray(0, 8)) === toHex(disc.subarray(0, 8))],
+    ...(productAddress ? [["Account belongs to this product", base58(d.subarray(8, 40)) === productAddress]] : []),
+    ["On-chain rating matches the one shown", onChainRating === rating],
+    ["On-chain hash = hash computed in your browser", onChainHashHex === computed],
   ];
   return { redacted, computedHashHex: computed, onChainHashHex, onChainRating, checks, ok: checks.every((c) => c[1]) };
 }
@@ -76,28 +76,36 @@ export async function verifyInBrowser({ text, saltHex, reviewAddress, productAdd
 export function renderProof(node, result) {
   node.replaceChildren();
   node.hidden = false;
-  const title = document.createElement("strong");
   const ok = result.ok && !result.redacted;
-  title.textContent = result.redacted ? "Zincirde kaldırılmış" : ok ? "Bağımsız doğrulama başarılı" : "Bağımsız doğrulama BAŞARISIZ: metin zincirdekiyle uyuşmuyor";
+  const title = document.createElement("strong");
+  title.textContent = result.redacted ? "This review has been removed on-chain."
+    : ok ? "✓ Verified: this review matches the on-chain record exactly. The text has not been altered since."
+    : "✗ Mismatch: the text shown does not match the on-chain record. The review may have been altered.";
   title.dataset.tone = ok ? "ok" : "bad";
   node.append(title);
+  const how = document.createElement("small");
+  how.style.display = "block";
+  how.textContent = "This check ran in your own browser: the review's digital fingerprint was computed and compared with the record on Solana devnet. Our server did not make the decision.";
+  node.append(how);
+  const more = document.createElement("details");
+  const sum = document.createElement("summary");
+  sum.textContent = "Technical details";
+  more.append(sum);
   for (const [label, pass] of result.checks) {
     const line = document.createElement("div");
     line.textContent = `${pass ? "✓" : "✗"} ${label}`;
     line.dataset.tone = pass ? "ok" : "bad";
-    node.append(line);
+    more.append(line);
   }
-  for (const [label, hash] of [["Zincirden okunan hash (RPC)", result.onChainHashHex], ["Tarayıcıda hesaplanan hash (SHA-256)", result.computedHashHex]]) {
+  for (const [label, hash] of [["Fingerprint read from the chain (hash)", result.onChainHashHex], ["Fingerprint computed in your browser (SHA-256)", result.computedHashHex]]) {
     const line = document.createElement("div");
     const code = document.createElement("code");
     line.textContent = label;
     code.textContent = hash;
     line.append(code);
-    node.append(line);
+    more.append(line);
   }
-  const foot = document.createElement("small");
-  foot.textContent = "Hesaplama bu sekmede yapıldı; sunucu yalnızca metni ve salt'ı verdi, kararı vermedi.";
-  node.append(foot);
+  node.append(more);
 }
 
 // ProductStats: merchant(32) productIdHash(32) ratingCounts(5xu32) redactedCounts(5xu32) totalReviews(u32) ...
@@ -117,14 +125,14 @@ export function renderChainCheck(node, { ratingCounts, redactedCounts }, shown) 
   const line = document.createElement("div");
   line.dataset.tone = total === shown ? "ok" : "bad";
   line.textContent = total === shown
-    ? `✓ Zincirde ${total} yorum kaydı var, sayfada ${shown} yorum gösteriliyor (sayıyı tarayıcı zincirden kendisi okudu).`
+    ? `✓ On-chain reviews: ${total}. Shown on this page: ${shown} (your browser read the on-chain count itself).`
     : shown < total
-      ? `⚠ Zincirde ${total} yorum kaydı var ama sayfa yalnızca ${shown} tanesini gösteriyor. Sunucu bazı yorumları gizliyor olabilir.`
-      : `⚠ Sayfa ${shown} yorum gösteriyor ama zincirde yalnızca ${total} kayıt var.`;
+      ? `⚠ On-chain reviews: ${total}, but the page shows only ${shown}. The server may be hiding some reviews.`
+      : `⚠ The page shows ${shown} but only ${total} are recorded on-chain.`;
   node.append(line);
   if (redactedCounts.some((c) => c > 0)) {
     const detail = document.createElement("div");
-    detail.textContent = "Kaldırılan / toplam (yıldız bazında): " +
+    detail.textContent = "Removed / total (by star rating): " +
       ratingCounts.map((c, i) => (c > 0 ? `${i + 1}★ ${redactedCounts[i]}/${c}` : null)).filter(Boolean).join(" · ");
     node.append(detail);
   }

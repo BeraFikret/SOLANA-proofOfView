@@ -165,3 +165,12 @@ export async function verifyReviews(sku, items) {
   }
   return out;
 }
+
+// Ücret cüzdanının (relayer) bakiyesi; sunucu her yorumda RPC'yi yormasın diye 30 sn önbellekli.
+let relayerCache = { t: 0, lamports: null };
+export async function relayerLamports() {
+  if (Date.now() - relayerCache.t < 30_000) return relayerCache.lamports;
+  const lamports = await retry(() => conn.getBalance(key("relayer").publicKey));
+  relayerCache = { t: Date.now(), lamports };
+  return lamports;
+}

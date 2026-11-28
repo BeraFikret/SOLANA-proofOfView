@@ -1,12 +1,13 @@
-const sku = new URLSearchParams(location.search).get("sku") ?? "SKU-1001"; // ?sku=SKU-1005 ile başka bir ürüne bakılır
+const sku = new URLSearchParams(location.search.replace(/(?!^)\?/g, "&")).get("sku") ?? "SKU-1001"; // ?sku=SKU-1005 ile başka bir ürüne bakılır
 document.querySelector("#sku-label").textContent = sku;
 import { verifyInBrowser, renderProof, readProductStats, renderChainCheck } from "./verify-browser.js";
+import { initLogin } from "./customer.js";
 const reviewsPath = `/api/products/${sku}/reviews`;
-const modMode = new URLSearchParams(location.search).has("mod"); // ?mod=1 -> moderatör ve saldırı düğmeleri
+const modMode = new URLSearchParams(location.search.replace(/(?!^)\?/g, "&")).has("mod"); // ?mod=1 -> moderatör ve saldırı düğmeleri
 const moderationReasons = {
-  KUFUR_HAKARET: "küfür veya hakaret içeriyor",
-  KISISEL_VERI: "kişisel veri içeriyor (telefon, TC kimlik, IBAN, e-posta)",
-  SPAM_ALAKASIZ: "spam, bağlantı, boş veya aşırı uzun",
+  KUFUR_HAKARET: "contains profanity or insults",
+  KISISEL_VERI: "contains personal data (phone, ID number, IBAN, e-mail)",
+  SPAM_ALAKASIZ: "is spam, contains a link, is empty or is too long",
 };
 const explorer = (kind, id) => `https://explorer.solana.com/${kind}/${encodeURIComponent(id)}?cluster=devnet`;
 
@@ -19,12 +20,12 @@ const template = document.querySelector("#review-template");
 const orderField = form.elements.orderId;
 const codeField = form.elements.code;
 const orderList = document.querySelector("#demo-orders");
-const orderStatus = { delivered: "Teslim edildi", cancelled: "İptal edildi", shipped: "Kargoda" };
+const orderStatus = { delivered: "Delivered", cancelled: "Cancelled", shipped: "Shipped" };
 const productStats = document.querySelector("#product-stats");
 if (modMode) { // ?mod=1: moderatör parolası alanı (parola sunucu terminalinde yazar)
   const label = document.createElement("label");
   label.className = "mod-token";
-  label.append("Moderatör parolası ");
+  label.append("Moderator password ");
   const input = document.createElement("input");
   input.type = "password"; input.autocomplete = "off"; input.placeholder = "sunucu terminalindeki parola";
   try { input.value = sessionStorage.getItem("proofreview-admin") ?? ""; } catch { /* önbellek yoksa boş kalır */ }
@@ -34,11 +35,11 @@ if (modMode) { // ?mod=1: moderatör parolası alanı (parola sunucu terminalind
 }
 
 const labels = {
-  verified: ["Doğrulandı", "success"],
-  mismatch: ["İçerik uyuşmuyor", "error"],
-  not_found: ["Beklenen yorum hesabı bulunamadı.", "pending"],
-  invalid_account: ["Yorum hesabı beklenen program veya ürünle eşleşmiyor.", "error"],
-  redacted: ["Zincirde kaldırıldı", "pending"],
+  verified: ["Verified", "success"],
+  mismatch: ["Content does not match", "error"],
+  not_found: ["Expected review account not found.", "pending"],
+  invalid_account: ["The review account does not match the expected program or product.", "error"],
+  redacted: ["Removed on-chain", "pending"],
 };
 
 const adminHeader = () => {
@@ -52,17 +53,18 @@ async function api(path, body) {
       method: "POST", headers: { "Content-Type": "application/json", ...adminHeader() }, body: JSON.stringify(body),
     });
   } catch {
-    throw new Error("ProofReview API’ye ulaşılamıyor.");
+    throw new Error("Cannot reach the ProofReview API.");
   }
   const data = await response.json();
   if (response.ok || data.status) return data;
-  if (response.status === 422) throw new Error(`Yorum yayınlanmadı: ${moderationReasons[data.reason] ?? "uygun değil"}. Düzenleyip tekrar deneyebilirsin.`);
-  if (response.status === 401) throw new Error("Moderatör parolası eksik ya da yanlış.");
-  if (response.status === 403) throw new Error(data.message || "Sipariş doğrulanamadı.");
-  if (response.status === 409) throw new Error("Bu sipariş için zaten yorum var.");
-  if (response.status === 503) throw new Error("Devnet hesabına erişilemiyor. Tekrar dene.");
-  if (response.status >= 500) throw new Error("Sunucu işlemi tamamlayamadı. Devnet erişimini ve imza dosyalarını kontrol et.");
-  throw new Error(data.error || "İstek tamamlanamadı.");
+  if (response.status === 422) throw new Error(`Review not published: it ${moderationReasons[data.reason] ?? "is not allowed"}. Edit your review and try again.`);
+  if (response.status === 401) throw new Error("Moderator password is missing or wrong.");
+  if (response.status === 403) throw new Error(data.message || "Order could not be verified.");
+  if (data.error === "RELAYER_LOW" || data.error?.startsWith("ORDER_SERVICE") || ([404, 409, 429].includes(response.status) && data.error !== "DUPLICATE_ORDER" && data.message)) throw new Error(data.message);
+  if (response.status === 409) throw new Error("A review already exists for this order.");
+  if (response.status === 503) throw new Error("Cannot reach the devnet account. Please try again.");
+  if (response.status >= 500) throw new Error("The server could not complete the request. Check devnet access and the signing key files.");
+  throw new Error(data.error || "Request failed.");
 }
 
 function feedback(node, message, tone = "") {
@@ -84,8 +86,8 @@ function showHashes(node, result) {
   node.hidden = !result?.onChainHashHex;
   if (node.hidden) return;
   for (const [label, hash] of [
-    ["Zincirdeki hash", result.onChainHashHex],
-    ["Ekrandaki metnin hash’i", result.computedHashHex],
+    ["On-chain hash", result.onChainHashHex],
+    ["Hash of the text on screen", result.computedHashHex],
   ]) {
     const line = document.createElement("div");
     const code = document.createElement("code");
@@ -100,7 +102,7 @@ function renderReview(review) {
   const card = template.content.firstElementChild.cloneNode(true);
   const stars = card.querySelector(".stars");
   stars.textContent = "★".repeat(review.rating) + "☆".repeat(5 - review.rating);
-  stars.setAttribute("aria-label", `5 üzerinden ${review.rating} yıldız`);
+  stars.setAttribute("aria-label", `${review.rating} out of 5 stars`);
   card.querySelector(".review-order").textContent = review.orderId;
   const badge = card.querySelector(".row-status");
   const note = card.querySelector(".verification-feedback");
@@ -110,18 +112,26 @@ function renderReview(review) {
   const originalButton = card.querySelector(".verify");
   const candidateButton = card.querySelector(".verify-candidate");
   const tamper = card.querySelector(".tamper");
+  if (!modMode) tamper.hidden = true; // kurcalama denemesi yalnızca moderatör/demo görünümünde
+  if (review.mine) card.classList.add("mine");
   const browserButton = card.querySelector(".verify-browser");
   const browserProof = card.querySelector(".browser-proof");
+  browserButton.textContent = "Is this review genuine? Verify";
+  browserButton.title = "Your browser compares the review text with the seal stored on Solana by itself. You do not have to trust our server.";
+  originalButton.hidden = true; // tek doğrulama düğmesi kaldı
   browserButton.addEventListener("click", async () => {
     browserButton.disabled = true;
-    feedback(note, "Devnet hesabı tarayıcıdan doğrudan okunuyor…");
+    feedback(note, "Reading the on-chain record…");
     try {
       const result = await verifyInBrowser({ text: review.text, saltHex: review.saltHex, reviewAddress: review.reviewAddress, productAddress: review.productAddress, rating: review.rating });
-      if (result.notFound) { feedback(note, "Bu hesap zincirde bulunamadı.", "error"); return; }
+      if (result.notFound) { feedback(note, "No on-chain record was found for this review.", "error"); return; }
       feedback(note, "");
       renderProof(browserProof, result);
-    } catch (error) {
-      feedback(note, error.message, "error");
+      if (!result.ok) setStatus(badge, "mismatch");
+    } catch {
+      feedback(note, "Could not reach the chain from your browser, checking through the server…");
+      await verify(comment.textContent, true);
+      note.textContent += " (checked through the server, which is less independent than the in-browser check)";
     } finally {
       browserButton.disabled = false;
     }
@@ -134,19 +144,36 @@ function renderReview(review) {
 
   function markRedacted() {
     setStatus(badge, "redacted");
-    comment.textContent = "Bu yorum zincirde kaldırıldı.";
+    const r = review.redaction;
+    comment.replaceChildren("This review was removed by a moderator.");
+    const why = document.createElement("small");
+    why.style.display = "block";
+    why.style.marginTop = "6px";
+    why.textContent = r
+      ? `Removed by: ${r.moderator} · Reason: ${r.reasonLabel} · Note: “${r.note}” · ${new Date(r.at).toLocaleString("en-US")}`
+      : "The reason code is recorded on-chain (visible on the Explorer account). There is no detailed note for this removal.";
+    comment.append(why);
     tamper.hidden = true;
     originalButton.hidden = true;
     browserButton.hidden = true;
     browserProof.hidden = true;
   }
-  if (review.status === "Redacted") markRedacted();
+  function markDeleted() {
+    feedback(badge, "Deleted by author", "pending");
+    comment.textContent = "The author deleted this review. The text and secret salt were erased; only the hash and rating remain on-chain.";
+    tamper.hidden = true;
+    originalButton.hidden = true;
+    browserButton.hidden = true;
+    browserProof.hidden = true;
+  }
+  if (review.status === "Deleted") markDeleted();
+  else if (review.status === "Redacted") markRedacted();
   else setStatus(badge, review.verified ? "verified" : "mismatch");
 
   async function verify(text, original) {
     originalButton.disabled = true;
     candidateButton.disabled = true;
-    feedback(note, "Devnet hesabı okunuyor…");
+    feedback(note, "Reading the devnet account…");
     showHashes(hashes);
     try {
       const result = await api(`${reviewsPath}/${encodeURIComponent(review.orderId)}/verify`, { text });
@@ -166,25 +193,61 @@ function renderReview(review) {
     const bar = document.createElement("div");
     bar.className = "actions mod-bar";
     const reason = document.createElement("select");
-    for (const [value, label] of [[1, "Küfür/hakaret"], [2, "Kişisel veri"], [3, "Spam/alakasız"]]) reason.add(new Option(label, value));
+    reason.add(new Option("Choose a removal reason…", ""));
+    for (const [value, label] of [[1, "Profanity/insults"], [2, "Personal data"], [3, "Spam/irrelevant"]]) reason.add(new Option(label, value));
+    const who = document.createElement("input");
+    who.placeholder = "Your moderator name"; who.maxLength = 40;
+    try { who.value = sessionStorage.getItem("proofreview-modname") ?? ""; } catch { /* depolama kapalı */ }
+    const why = document.createElement("input");
+    why.placeholder = "Note (visible to everyone, at least 5 characters)"; why.maxLength = 200;
     const redact = document.createElement("button");
-    redact.type = "button"; redact.className = "button"; redact.textContent = "Moderatör olarak kaldır";
+    redact.type = "button"; redact.className = "button"; redact.textContent = "Remove review";
+    redact.disabled = true;
+    const ready = () => { redact.disabled = !(reason.value && who.value.trim().length >= 2 && why.value.trim().length >= 5); };
+    for (const n of [reason, who, why]) n.addEventListener("input", ready);
     const attack = document.createElement("button");
-    attack.type = "button"; attack.className = "button danger"; attack.textContent = "Saldırı: veritabanındaki metni değiştir";
+    attack.type = "button"; attack.className = "button danger"; attack.textContent = "Demo: simulate a server-side attack (not a moderator feature)";
     const run = async (button, path, body) => {
       button.disabled = true;
       try { await api(path, body); await Promise.all([refreshReviews(), refreshStats()]); }
       catch (error) { feedback(note, error.message, "error"); button.disabled = false; }
     };
-    redact.addEventListener("click", () => run(redact, "/api/admin/redact", { sku, orderId: review.orderId, reason: Number(reason.value) }));
-    attack.addEventListener("click", () => run(attack, "/api/demo/tamper", { sku, orderId: review.orderId, text: "Ürün berbat, sakın almayın!" }));
+    redact.addEventListener("click", () => {
+      try { sessionStorage.setItem("proofreview-modname", who.value.trim()); } catch { /* depolama kapalı */ }
+      run(redact, "/api/admin/redact", { sku, orderId: review.orderId, reason: Number(reason.value), moderator: who.value.trim(), note: why.value.trim() });
+    });
+    attack.addEventListener("click", () => run(attack, "/api/demo/tamper", { sku, orderId: review.orderId, text: "Terrible product, do not buy!" }));
     bar.style.width = "100%"; reason.style.width = "auto";
-    bar.append(reason, redact, attack);
+    bar.append(reason, who, why, redact, attack);
     card.append(bar);
   }
 
   originalButton.addEventListener("click", () => verify(comment.textContent, true));
   candidateButton.addEventListener("click", () => verify(candidate.value, false));
+  if (review.status === "Active" && review.mine) { // silme yalnızca giriş yapan müşterinin kendi yorumunda
+    const own = document.createElement("details");
+    own.className = "delete-own";
+    const summary = document.createElement("summary");
+    summary.textContent = "I wrote this review: delete it";
+    const code = document.createElement("input");
+    code.placeholder = "Invoice verification code";
+    code.autocomplete = "off";
+    code.hidden = true; // oturum açık: fatura kodu gerekmez
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "button danger"; del.textContent = "Delete my review";
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = "The text and secret salt are erased. The hash and rating stay on-chain (the hash alone does not reveal the text).";
+    del.addEventListener("click", async () => {
+      del.disabled = true;
+      try {
+        await api(`${reviewsPath}/${encodeURIComponent(review.orderId)}/delete`, { code: code.value });
+        await Promise.all([refreshReviews(), refreshStats()]);
+      } catch (error) { feedback(note, error.message, "error"); del.disabled = false; }
+    });
+    own.append(summary, code, del, hint);
+    card.append(own);
+  }
   return card;
 }
 
@@ -208,26 +271,32 @@ async function refreshStats() {
     updateChainCheck();
     const removed = (p.redactedCounts ?? []).reduce((a, b) => a + b, 0);
     const fmt = (n) => (n == null ? "-" : Number(n).toFixed(2));
-    feedback(productStats, `Ortalama ${fmt(p.average)} ★ · ${p.totalReviews} yorum (puanlar zincirden okunur)` +
-      (removed ? ` · ${removed} yorum moderatörce kaldırıldı, kaldırılanlar hariç ortalama ${fmt(p.averageWithoutRedacted)}` : ""));
+    feedback(productStats, `Average ${fmt(p.average)} ★ · ${p.totalReviews} ${p.totalReviews === 1 ? "review" : "reviews"} (ratings are read from the chain)` +
+      (removed ? ` · ${removed} reviews removed by moderators, average without removed ones ${fmt(p.averageWithoutRedacted)}` : ""));
   } catch { /* istatistik yoksa sayfa yine çalışır */ }
 }
 
 async function loadDemoOrders() {
   try {
     const orders = await api(`/api/demo/orders?sku=${encodeURIComponent(sku)}`);
+    const opened = new Set([...orderList.querySelectorAll("details[open]")].map((d) => d.dataset.order)); // yenilenince açık kalanlar korunur
     orderList.replaceChildren(...orders.map((order) => {
       const row = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.disabled = order.reviewed;
-      const state = order.reviewed ? "Yorum yazıldı" : orderStatus[order.status] ?? order.status;
-      button.textContent = `${order.orderId} · ${order.customer} · ${state}`;
-      button.addEventListener("click", () => { orderField.value = order.orderId; codeField.value = order.code; });
-      row.append(button);
+      const item = document.createElement("details");
+      item.dataset.order = order.orderId;
+      item.open = opened.has(order.orderId);
+      const state = order.reviewed ? "Review written" : orderStatus[order.status] ?? order.status;
+      const summary = document.createElement("summary");
+      summary.textContent = `${order.customer} · ${order.orderId} · ${state}`;
+      const info = document.createElement("p");
+      const code = document.createElement("code");
+      code.textContent = order.code;
+      info.append("Tracking code: ", code);
+      item.append(summary, info);
+      row.append(item);
       return row;
     }));
-  } catch { /* fatura listesi yoksa form elle de doldurulabilir */ }
+  } catch { /* liste yoksa sayfa yine çalışır */ }
 }
 
 async function refreshReviews() {
@@ -239,12 +308,13 @@ async function refreshReviews() {
     if (!cards.length) {
       const empty = document.createElement("p");
       empty.className = "card empty";
-      empty.textContent = "Henüz yorum yok. Bir demo siparişiyle ilk yorumu ekleyebilirsin.";
+      empty.textContent = "No reviews yet. Use a demo order to add the first one.";
       cards.push(empty);
     }
     reviewList.replaceChildren(...cards);
     shownCount = reviews.length;
     updateChainCheck();
+    document.dispatchEvent(new Event("proofreview:reviews"));
   } catch (error) {
     feedback(listFeedback, error.message, "error");
   }
@@ -253,11 +323,11 @@ async function refreshReviews() {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   submit.disabled = true;
-  feedback(formFeedback, "Yorum Solana Devnet’e gönderiliyor…");
+  feedback(formFeedback, "Sending your review to Solana Devnet…");
   try {
     const orderId = orderField.value;
     await api("/api/reviews", { sku, orderId, rating: Number(form.elements.rating.value), text: form.elements.comment.value, code: codeField.value });
-    feedback(formFeedback, "Yorum Devnet’e yazıldı.", "success");
+    feedback(formFeedback, "Review written to Devnet.", "success");
     form.elements.comment.value = "";
     orderField.value = "";
     codeField.value = "";
@@ -270,4 +340,6 @@ form.addEventListener("submit", async (event) => {
 });
 
 submit.disabled = false;
+if (modMode) form.style.display = "none"; // moderatör başkası adına yorum yazamaz
+initLogin({ sku, enabled: !modMode, form, orderField, codeField, formFeedback, onChange: () => refreshReviews() });
 await Promise.all([refreshReviews(), refreshStats()]);

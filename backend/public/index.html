@@ -1,33 +1,34 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f8f3">
-  <title>Patika Demo Mağazası · ProofReview</title>
+  <title>Patika Demo Store · ProofReview</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/product-head.js"></script>
 </head>
 <body>
   <header class="top"><div class="wrap top-inner">
-    <a class="brand" href="/" aria-label="Patika demo mağazası"><span class="brand-icon" aria-hidden="true">⌁</span> PATİKA</a>
+    <a class="brand" href="/" aria-label="Patika demo store"><span class="brand-icon" aria-hidden="true">⌁</span> PATIKA</a>
     <span class="mode" role="status">Solana Devnet</span>
   </div></header>
   <main class="wrap">
     <section class="hero" aria-labelledby="product-title">
-      <div class="product-image" role="img" aria-label="Taş kaide üzerinde orman yeşili kablosuz kulaklık"></div>
+      <div class="product-image" role="img" aria-label="Forest-green wireless headphones on a stone plinth"></div>
       <div class="hero-copy">
-        <p class="eyebrow">PATİKA DEMO MAĞAZASI</p>
-        <h1 id="product-title">Patika Kablosuz Kulaklık</h1>
-        <p class="description">Orman yeşili, yastıklı kulak üstü kulaklık. <span id="sku-label">SKU-1001</span>.</p>
-        <a class="button primary" href="#reviews">Ürün yorumlarını gör</a>
+        <p class="eyebrow">PATIKA DEMO STORE</p>
+        <h1 id="product-title">Patika Wireless Headphones</h1>
+        <p class="description">Forest-green over-ear headphones with soft cushions. <span id="sku-label">SKU-1001</span>.</p>
+        <a class="button primary" href="#reviews">See product reviews</a>
       </div>
     </section>
 
     <section id="reviews" aria-labelledby="reviews-title">
       <div class="section-heading">
-        <div><p class="eyebrow">PROOFREVIEW</p><h2 id="reviews-title">Ürün yorumları</h2></div>
-        <p>Mağazanın gösterdiği yorum metnini kayıtlı içerik hash’iyle karşılaştırın.</p>
+        <div><p class="eyebrow">PROOFREVIEW</p><h2 id="reviews-title">Product reviews</h2></div>
+        <p>Compare the review text the store shows with its recorded content hash.</p>
       </div>
       <div class="review-layout">
         <div>
@@ -43,15 +44,16 @@
               </div>
               <p class="review-comment"></p>
               <div class="actions">
-                <button type="button" class="button verify">Orijinal metni doğrula</button>
-                <button type="button" class="button verify-browser">Tarayıcıda bağımsız doğrula</button>
-                <a class="account-link" target="_blank" rel="noopener noreferrer" hidden>Explorer hesabı</a>
-                <a class="transaction-link" target="_blank" rel="noopener noreferrer" hidden>Explorer işlemi</a>
+                <button type="button" class="button verify">Verify original text</button>
+                <button type="button" class="button verify-browser">Verify independently in browser</button>
+                <a class="account-link" target="_blank" rel="noopener noreferrer" hidden>Explorer account</a>
+                <a class="transaction-link" target="_blank" rel="noopener noreferrer" hidden>Explorer transaction</a>
               </div>
               <details class="tamper">
-                <summary>Metni değiştir ve tekrar doğrula</summary>
-                <label class="candidate-label">Ekrandaki aday metin<textarea rows="3" maxlength="2400"></textarea></label>
-                <button type="button" class="button verify-candidate">Aday metni doğrula</button>
+                <summary>Tamper test: edit the text and compare it with the chain</summary>
+                <p class="hint">This is not an edit. Reviews cannot be changed; if you change the text here you will see that it no longer matches the on-chain hash.</p>
+                <label class="candidate-label">Candidate text<textarea rows="3" maxlength="2400"></textarea></label>
+                <button type="button" class="button verify-candidate">Compare modified text</button>
               </details>
               <p class="feedback verification-feedback" role="status"></p>
               <div class="proof-hashes" hidden></div>
@@ -61,26 +63,28 @@
         </div>
 
         <div class="side">
+        <section id="login-card" class="card login-card" hidden></section>
         <form id="review-form" class="card form-card">
-          <h3>Yorum yaz</h3>
-          <p class="muted">Yorum hakkı yalnızca teslim edilmiş gerçek siparişe verilir. Mağaza, sipariş numarasını ve fatura doğrulama kodunu kendi kayıtlarıyla karşılaştırır.</p>
-          <label for="order">Sipariş numarası</label>
-          <input id="order" name="orderId" required autocomplete="off" maxlength="40" placeholder="Örn. DEMO-1001">
-          <label for="code">Fatura doğrulama kodu</label>
-          <input id="code" name="code" required autocomplete="off" maxlength="40" placeholder="Faturanın altındaki kod">
-          <label for="rating">Puan</label>
+          <h3>Write a review</h3>
+          <p id="selected-order" class="muted" hidden></p>
+          <p class="muted">Only the owner of a delivered order can review it, using a single-use, time-limited link sent to their e-mail.</p>
+          <label for="order">Order number</label>
+          <input id="order" name="orderId" required autocomplete="off" maxlength="40" placeholder="e.g. DEMO-1001">
+          <label for="code">Invoice verification code</label>
+          <input id="code" name="code" required autocomplete="off" maxlength="40" placeholder="Code at the bottom of the invoice">
+          <label for="rating">Rating</label>
           <select id="rating" name="rating" required>
-            <option value="5">5 yıldız</option><option value="4">4 yıldız</option><option value="3">3 yıldız</option>
-            <option value="2">2 yıldız</option><option value="1">1 yıldız</option>
+            <option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option>
+            <option value="2">2 stars</option><option value="1">1 star</option>
           </select>
-          <label for="comment">Yorum metni</label>
-          <textarea id="comment" name="comment" rows="3" maxlength="2400" placeholder="Kulaklık uzun kullanımda rahattı." required></textarea>
-          <button type="submit" class="button primary" disabled>Yorumu gönder</button>
+          <label for="comment">Review text</label>
+          <textarea id="comment" name="comment" rows="3" maxlength="2400" placeholder="The headphones were comfortable for long sessions." required></textarea>
+          <button type="submit" class="button primary" disabled>Submit review</button>
           <p id="form-feedback" class="feedback" role="status"></p>
         </form>
         <details class="card demo-orders">
-          <summary>Demo: müşterinin fatura listesi</summary>
-          <p class="muted">Gerçek sistemde bu bilgiler müşterinin faturasında ya da e-postasında bulunur. Satıra tıklayınca forma doldurulur; kasıtlı olarak iptal edilmiş ve kargodaki siparişler de var.</p>
+          <summary>Demo operator: customer tracking codes</summary>
+          <p class="muted">For the demo only: customers sign in on the customer tab with one of these codes. A moderator has no way to write a review on someone else's behalf, and in a real store moderators never see these codes. Some orders are deliberately cancelled or still in transit.</p>
           <ul id="demo-orders" class="order-list"></ul>
         </details>
         </div>
@@ -88,6 +92,6 @@
     </section>
 
   </main>
-  <footer class="wrap footer"><span>Patika demo mağazası</span><span>ProofReview · Anchor</span></footer>
+  <footer class="wrap footer"><span>Patika demo store</span><span>ProofReview · Anchor</span></footer>
 </body>
 </html>

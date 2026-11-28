@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f3">
+  <title>Patika Demo Store · Products · ProofReview</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="/shop.html" aria-label="Patika demo store"><span class="brand-icon" aria-hidden="true">⌁</span> PATIKA</a>
+    <span class="mode" role="status">Solana Devnet</span>
+  </div></header>
+  <main class="wrap">
+    <section class="shop-head">
+      <p class="eyebrow">PATIKA DEMO STORE</p>
+      <h1>Products</h1>
+      <p class="description">Every product's rating and reviews are read from the Solana chain. Open a review and verify it in your own browser.</p>
+    </section>
+    <p id="shop-status" class="feedback" role="status"></p>
+    <div id="shop-grid" class="shop-grid"></div>
+  </main>
+  <script type="module">
+    import { art, monogram } from "/art.js";
+    const params = new URLSearchParams(location.search.replace(/(?!^)\?/g, "&"));
+    const mod = params.has("mod") ? "&mod=1" : "";
+    const grid = document.querySelector("#shop-grid"), status = document.querySelector("#shop-status");
+    const el = (t, p = {}, ...k) => { const n = Object.assign(document.createElement(t), p); n.append(...k); return n; };
+    const stars = (avg) => { const full = Math.round(avg); return "★".repeat(full) + "☆".repeat(5 - full); };
+    try {
+      const [products, catalog] = await Promise.all([
+        fetch("/api/products").then((r) => r.json()),
+        fetch("/catalog.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+      ]);
+      const shown = products.filter((p) => !catalog[p.sku]?.hidden || params.has("all"));
+      if (!shown.length) status.textContent = "No products to show.";
+      grid.replaceChildren(...shown.map((p) => {
+        const c = catalog[p.sku] ?? {};
+        const name = c.name ?? p.name;
+        const removed = (p.redactedCounts ?? []).reduce((a, b) => a + b, 0);
+        const media = el("div", { className: "shop-media" });
+        media.innerHTML = c.kind ? art(c.kind, c.tint) : "";
+        if (!c.kind) media.append(el("span", { className: "shop-mono", textContent: monogram(name) }));
+        if (c.image) { // a real photo replaces the drawing once it loads (drop files into public/img/<SKU>.jpg)
+          const probe = new Image();
+          probe.onload = () => { probe.alt = name; probe.style.cssText = "width:100%;height:100%;object-fit:cover;display:block"; media.replaceChildren(probe); };
+          probe.src = c.image;
+        }
+        const rating = p.totalReviews > 0
+          ? el("p", { className: "shop-rating" }, el("span", { className: "shop-stars", ariaHidden: "true", textContent: stars(p.average) }), ` ${Number(p.average).toFixed(1)} · ${p.totalReviews} ${p.totalReviews === 1 ? "review" : "reviews"}`)
+          : el("p", { className: "shop-rating muted", textContent: "No reviews yet" });
+        const card = el("a", { className: "card shop-card", href: `/?sku=${encodeURIComponent(p.sku)}${mod}` },
+          media,
+          el("div", { className: "shop-body" },
+            el("p", { className: "eyebrow", textContent: c.category ?? p.sku }),
+            el("h2", { textContent: name }),
+            c.blurb ? el("p", { className: "shop-blurb", textContent: c.blurb }) : "",
+            rating,
+            removed ? el("p", { className: "shop-removed", textContent: `${removed} ${removed === 1 ? "review" : "reviews"} removed by moderators` }) : "",
+            el("p", { className: "shop-foot", style: "gap:14px" }, el("strong", { textContent: c.price ?? "" }), el("span", { className: "shop-cta", textContent: "See product and reviews →" }))));
+        return card;
+      }));
+    } catch { status.textContent = "Could not load products. Is the ProofReview API running?"; status.dataset.tone = "error"; }
+  </script>
+</body>
+</html>

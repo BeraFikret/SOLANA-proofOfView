@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: store panel and inbox · ProofReview</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #f6f7f3; color: #1c2b21; }
+  main { max-width: 1280px; margin: 0 auto; display: grid; gap: 18px; }
+  h1 { margin: 0; font-size: 1.4rem; } h2 { margin: 0 0 8px; font-size: 1.1rem; } p { margin: 4px 0; } .muted { color: #5a6a5e; font-size: .92rem; }
+  .cols { display: grid; gap: 18px; grid-template-columns: 1fr; align-items: start; }
+  @media (min-width: 1000px) { .cols { grid-template-columns: 1.1fr .9fr; } .sticky { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; } }
+  section { background: #fff; border: 1px solid #d9e0d6; border-radius: 10px; padding: 16px; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e8ede6; font-size: .92rem; } th { background: #eef2eb; }
+  button, select, input { font: inherit; padding: 5px 10px; border: 1px solid #b9c6b6; border-radius: 6px; background: #fff; }
+  button { cursor: pointer; } button:disabled { opacity: .45; cursor: default; } button.go { background: #183f32; color: #fff; border-color: #183f32; }
+  a.open { display: inline-block; font: inherit; padding: 7px 14px; border-radius: 6px; background: #183f32; color: #fff; text-decoration: none; font-weight: 600; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .mail { border: 1px solid #d9e0d6; border-radius: 8px; padding: 12px; margin-top: 10px; background: #fcfdfb; }
+  .mail.fresh { border-color: #183f32; box-shadow: 0 0 0 3px #cfe3d6; }
+  .mail pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .9rem; margin: 8px 0; } .mail .meta { color: #5a6a5e; font-size: .88rem; }
+  .tag { background: #183f32; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: .75rem; margin-left: 6px; }
+  .ok { color: #1d5c37; } .bad { color: #a12a1f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Demo: store panel and inbox</h1>
+  <p class="muted">In a real system these are two separate parts: the store sends the invitation automatically once an order is delivered, and the customer sees the e-mail in their own mailbox. In the demo we show both on one page: send an invitation on the left, then open the link from the inbox on the right.</p>
+  <div class="cols">
+    <section>
+      <h2>Store panel: order delivered, send invitation</h2>
+      <div class="row"><label>Admin key <input id="token" type="password" placeholder="Key printed when the server starts" size="30" autocomplete="off"></label>
+        <label>Product <select id="sku"></select></label> <button id="reload">Refresh</button></div>
+      <label class="muted"><input id="all" type="checkbox"> Also show cancelled, shipped and already reviewed orders</label>
+      <p id="msg" class="muted" role="status"></p>
+      <table><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Review</th><th></th></tr></thead><tbody id="orders"></tbody></table>
+    </section>
+    <section class="sticky" id="inbox-box">
+      <h2>Inbox (customer e-mails)</h2>
+      <p class="muted">Visible once the admin key is entered. Whoever opens the link is treated as the owner of that order.</p>
+      <div id="inbox"></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const el = (t, p = {}, ...k) => { const n = Object.assign(document.createElement(t), p); n.append(...k); return n; };
+const status = { delivered: "Delivered", cancelled: "Cancelled", shipped: "Shipped" };
+const KEY = "proofreview-admin";
+try { $("#token").value = sessionStorage.getItem(KEY) ?? ""; } catch {}
+const headers = () => { const t = $("#token").value.trim(); try { sessionStorage.setItem(KEY, t); } catch {} return { "X-Admin-Token": t, "Content-Type": "application/json" }; };
+const say = (t, cls = "") => { const m = $("#msg"); m.textContent = t; m.className = "muted " + cls; };
+let seen = new Set(), firstInbox = true, freshLinks = new Set();
+async function loadProducts() {
+  const products = await (await fetch("/api/products")).json();
+  const cat = await fetch("/catalog.json").then((r) => r.json()).catch(() => ({}));
+  const shown = products.filter((p) => !cat[p.sku]?.hidden);
+  $("#sku").replaceChildren(...shown.map((p) => new Option(`${p.sku} · ${cat[p.sku]?.name ?? p.name}`, p.sku)));
+  const want = new URLSearchParams(location.search).get("sku");
+  $("#sku").value = shown.some((p) => p.sku === want) ? want : shown.at(-1)?.sku ?? "";
+}
+async function loadOrders() {
+  if (!$("#sku").value) return;
+  const all = $("#all").checked;
+  const orders = await (await fetch("/api/demo/orders?sku=" + encodeURIComponent($("#sku").value))).json();
+  const rows = orders.filter((o) => all || (o.status === "delivered" && !o.reviewed));
+  $("#orders").replaceChildren(...(rows.length ? rows.map((o) => {
+    const can = o.status === "delivered" && !o.reviewed;
+    const b = el("button", { className: "go", textContent: "Send invitation e-mail", disabled: !can });
+    b.onclick = async () => {
+      b.disabled = true;
+      const res = await fetch("/api/admin/review-invite", { method: "POST", headers: headers(), body: JSON.stringify({ sku: o.sku, orderId: o.orderId }) });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) { say(`Invitation sent to ${data.to}. Open the link in the inbox on the right.`, "ok"); await loadInbox(true); } else { say(data.message ?? data.error ?? "Could not send.", "bad"); }
+      b.disabled = !can;
+    };
+    return el("tr", {}, el("td", { textContent: o.orderId }), el("td", { textContent: o.customer }), el("td", { textContent: status[o.status] ?? o.status }),
+      el("td", { textContent: o.reviewed ? "Written" : "None" }), el("td", {}, b));
+  }) : [el("tr", {}, el("td", { colSpan: 5, className: "muted", textContent: "No eligible orders for this product." }))]));
+}
+async function loadInbox(scroll = false) {
+  const res = await fetch("/api/admin/mailbox", { headers: headers() });
+  if (!res.ok) { $("#inbox").replaceChildren(el("p", { className: "muted", textContent: res.status === 401 ? "Enter the admin key to see the inbox." : "Could not load the inbox." })); return; }
+  const mails = (await res.json()).slice().reverse();
+  for (const m of mails) { if (!seen.has(m.link) && !firstInbox) freshLinks.add(m.link); seen.add(m.link); }
+  firstInbox = false;
+  $("#inbox").replaceChildren(...(mails.length ? mails.map((m, i) => {
+    const copy = el("button", { textContent: "Copy link" });
+    copy.onclick = async () => { try { await navigator.clipboard.writeText(m.link); copy.textContent = "Copied"; } catch { copy.textContent = "Select the link in the text"; } };
+    return el("div", { className: "mail" + (freshLinks.has(m.link) ? " fresh" : "") },
+      el("div", { className: "meta" }, `To: ${m.to} · ${new Date(m.sentAt).toLocaleString("en-US")}`, freshLinks.has(m.link) ? el("span", { className: "tag", textContent: "NEW" }) : ""),
+      el("strong", { textContent: m.subject }), el("pre", { textContent: m.body }),
+      el("div", { className: "row" }, el("a", { className: "open", href: m.link, target: "_blank", rel: "noopener", textContent: "Open link as the customer" }), copy));
+  }) : [el("p", { className: "muted", textContent: "No e-mails yet." })]));
+  if (scroll) $("#inbox-box").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("#sku").onchange = loadOrders; $("#all").onchange = loadOrders; $("#reload").onclick = () => { loadOrders(); loadInbox(); }; $("#token").onchange = () => loadInbox();
+loadProducts().then(() => { loadOrders(); loadInbox(); });
+setInterval(() => { if ($("#token").value.trim()) loadInbox(); }, 5000);
+</script>
+</body>
+</html>

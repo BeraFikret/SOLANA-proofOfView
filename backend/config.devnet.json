@@ -30,6 +30,24 @@
       "name": "Patika Kablosuz Kulaklık",
       "productIdHashHex": "bd3cfeb9f0ace466f057c768241a9498236e47fd9762fb0c4534f1b86f78cf0c",
       "pda": "CukG4T3npnVPK9Zb58pFDm51T1h9nzSqve6UHSK9iNfG"
+    },
+    {
+      "sku": "SKU-1010",
+      "name": "Patika Kablosuz Kulaklık",
+      "productIdHashHex": "663695bb2e3aab1370617994cd120460ff5ff7da763177e822bd144efabb11aa",
+      "pda": "BG3dzZ95qZ8ysYGT8M4SEdzrLyDqDdD48SyM3ddXR59i"
+    },
+    {
+      "sku": "SKU-1011",
+      "name": "Taşınabilir Hoparlör",
+      "productIdHashHex": "47142a6d6d3dd769189bc5ac95444e6a5f833d19e52385e3afcbac395898ffa9",
+      "pda": "AJ9amo9kdbmUXfX3wTRNcJTPJb5E5zWKvT9TPy1H2i1f"
+    },
+    {
+      "sku": "SKU-1012",
+      "name": "Şehir Sırt Çantası",
+      "productIdHashHex": "3ef13aacd2fb748495973554cca0fb24fca2b3e67d09b98019509073d0f299ed",
+      "pda": "7VvnAx5c1UPST3igZAHQQWoZTFQ9k12315YYoJjH7Cmr"
     }
   ]
 }

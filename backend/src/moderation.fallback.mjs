@@ -1,6 +1,6 @@
 // Varsayılan moderasyon: katmanlı kelime/regex filtresi. backend/src/moderation.mjs varsa sunucu onu kullanır.
 // moderate(text) -> { ok, reason: "KUFUR_HAKARET"|"KISISEL_VERI"|"SPAM_ALAKASIZ"|null, flags: string[] }
-// Dış sözlük: backend/data/badwords.tr.txt (satır başına bir kelime/ifade, # yorum). Yoksa yalnızca yerleşik liste çalışır.
+// Dış sözlükler: backend/data/badwords.tr.txt ve badwords.en.txt (satır başına bir girdi, # yorum).
 //
 // Eşleştirme kuralı (Türkçe tuzakları için): "şık", "sık", "sıkık" temiz, "sik", "SIKTIR", "göt", "piç" küfürdür.
 //  - Türkçe karakterli kelime: sözlükteki yazımıyla AYNEN eşleşmeli ("şık" != "sik")
@@ -43,11 +43,41 @@ function addWord(raw) {
   if (a.length < 3) return;
   if (a.length >= 6) { PREFIX_A.push(a); PREFIX_L.push(l); } else { EXACT_A.add(a); EXACT_L.add(l); }
 }
+function dictionaryLines(filename) {
+  const file = path.join(import.meta.dirname, "..", "data", filename);
+  try {
+    return fs.readFileSync(file, "utf8").split(/\r?\n/)
+      .map((line) => line.trim()).filter((line) => line && !line.startsWith("#"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    return [];
+  }
+}
+
 BUILTIN.forEach(addWord);
-try {
-  const f = path.join(import.meta.dirname, "..", "data", "badwords.tr.txt");
-  fs.readFileSync(f, "utf8").split(/\r?\n/).forEach(addWord);
-} catch { /* dış sözlük yok: yerleşik liste yeter */ }
+dictionaryLines("badwords.tr.txt").forEach(addWord);
+
+// İngilizcede tam kelime eşleştirmesi, "Scunthorpe" gibi masum kelimeleri korur.
+const ENGLISH_WORDS = new Set(dictionaryLines("badwords.en.txt").map((word) => word.toLowerCase()));
+const containsSpelledEnglishWord = (run) => run.length >= 4 && [...ENGLISH_WORDS].some((word) => run.includes(word));
+const ENGLISH_MASKED = /(?<![\p{L}\p{M}])(?:f\*ck(?:ing|ed|ers?|s)?|sh\*t(?:ty|s)?|b\*tch(?:es)?|a\*{2}holes?)(?![\p{L}\p{M}])/iu;
+
+function hasEnglishProfanity(text) {
+  const replaced = withLeet(text.replace(/(?<=[A-Za-z])!(?=[A-Za-z])/g, "i")).toLowerCase();
+  const words = replaced.match(/[\p{L}\p{M}]+/gu) ?? [];
+  if (words.some((word) => ENGLISH_WORDS.has(word)) || ENGLISH_MASKED.test(replaced)) return true;
+
+  // Noktalama veya aralıklarla tek harfe bölünen kelimeler.
+  let spelling = "";
+  for (const word of words) {
+    if (/^[a-z]$/.test(word)) spelling += word;
+    else {
+      if (containsSpelledEnglishWord(spelling)) return true;
+      spelling = "";
+    }
+  }
+  return containsSpelledEnglishWord(spelling);
+}
 
 const PHONE = /(?<!\d)(?:\+?90[\s.\-]?)?\(?0?5\d{2}\)?[\s.\-]?\d{3}[\s.\-]?\d{2}[\s.\-]?\d{2}(?!\d)/;
 const TC = /(?<!\d)[1-9]\d{10}(?!\d)/g;
@@ -100,7 +130,7 @@ export function moderate(text) {
   if (!t) return { ok: false, reason: "SPAM_ALAKASIZ", flags: ["bos"] };
   if (t.length > 500) flags.push("uzun");
   if (/(.)\1{9,}/.test(t)) flags.push("tekrar");
-  if (hasProfanity(t)) flags.push("kufur");
+  if (hasProfanity(t) || hasEnglishProfanity(t)) flags.push("kufur");
   if ((t.match(TC) ?? []).some(validTc)) flags.push("tc_kimlik");
   if (PHONE.test(t)) flags.push("telefon");
   if (IBAN.test(t)) flags.push("iban");
