@@ -16,13 +16,18 @@ const collapse = (s) => s.replace(/(.)\1+/g, "$1"); // "orospuuuu" -> "orospu", 
 const withLeet = (s) => s.replace(/[0134@$]/g, (c) => LEET[c]);
 const TOKEN_SPLIT = /[^A-Za-zÇĞİIıÖŞÜçğöşüÂÎÛâîû]+/;
 const IS_ASCII = /^[A-Za-z]+$/;
+// Kaçış denemeleri: görünmez karakterler ve Kiril/Yunan benzer harfler ("аmına" içindeki Kiril а)
+const INVISIBLE = /[\u200B-\u200F\u2060\uFEFF\u00AD\u202A-\u202E]/g;
+const LOOKALIKE = { "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ѕ": "s", "ј": "j", "к": "k", "м": "m", "н": "h", "т": "t", "в": "b",
+  "α": "a", "ο": "o", "ν": "v", "ι": "i", "κ": "k", "ρ": "p", "τ": "t", "υ": "u", "χ": "x" };
+const prep = (s) => s.replace(INVISIBLE, "").normalize("NFC").replace(/[\u0370-\u03FF\u0400-\u04FF]/g, (c) => LOOKALIKE[c.toLowerCase()] ?? c);
 const normCompact = (s) => collapse(ascii(withLeet(s))).replace(/[^a-z]/g, "");
 
 // Yerleşik çekirdek liste (dış sözlük bunun ÜSTÜNE eklenir). Türkçe karakterli yazımları bilerek dahil.
 const BUILTIN = [
   "amk", "amq", "aq", "piç", "sik", "sikik", "göt", "ibne", "bok", "kahpe", "gavat", "puşt", "salak", "aptal",
   "orospu", "siktir", "sikeyim", "sikerim", "siktim", "pezevenk", "yarrak", "gotveren", "gerizekalı", "şerefsiz", "amcık",
-  "amına koy", "amına kod", "anani sik", "anasını sik",
+  "koduğum", "goduğum", "yavşak", "kaltak", "sürtük", "fahişe", "dangalak", "embesil", "amına koy", "amına kod", "anani sik", "anasını sik",
 ];
 
 const EXACT_A = new Set(), EXACT_L = new Set(); // kısa kelimeler (tam eşleşme): ASCII ve Türkçe-karakterli yazım
@@ -57,6 +62,15 @@ function validTc(s) {
   return d[9] === c10 && d[10] === c11;
 }
 
+// "amına koyayım" ailesi: en fazla 3 harfli kelime + ına/ina, ardından koy/kod fiili. Harf değişse de (@wına, @vına) yakalanır.
+// "çantasına koydum", "kutusuna koy" gibi uzun kelimeler ve "bina koyu" (koyu = renk) etkilenmez.
+const INA = /^[a-zçğıöşü]{1,3}[ıi]na$/, INA_OK = new Set(["kına", "kina", "ayına", "ayina"]);
+const KOY = /^(?:[kgq]oy(?!u)[a-zçğıöşü]*|[kgq]od(?:um|u[ğg]um|ay[ıi]m|ar[ıi]m|[ıi]m)[a-zçğıöşü]*)$/; // koyayım, goyayım, koduğum, koydum (koyu/koyun/kodu hariç)
+function hasInaKoy(toks) {
+  const t = toks.map((x) => collapse(lower(x)));
+  return t.some((w, i) => i + 1 < t.length && INA.test(w) && !INA_OK.has(w) && KOY.test(t[i + 1]));
+}
+
 const matchAscii = (a) => EXACT_A.has(a) || PREFIX_A.some((p) => a.startsWith(p));
 
 function hasProfanity(t) {
@@ -74,6 +88,7 @@ function hasProfanity(t) {
     else if (flush()) return true;
   }
   if (flush()) return true;
+  if (hasInaKoy(toks)) return true;
   // çok kelimeli ifadeler ("amına koy...")
   const compact = normCompact(t);
   return PHRASE.some((p) => compact.includes(p));
@@ -81,7 +96,7 @@ function hasProfanity(t) {
 
 export function moderate(text) {
   const flags = [];
-  const t = typeof text === "string" ? text.trim() : "";
+  const t = typeof text === "string" ? prep(text).trim() : "";
   if (!t) return { ok: false, reason: "SPAM_ALAKASIZ", flags: ["bos"] };
   if (t.length > 500) flags.push("uzun");
   if (/(.)\1{9,}/.test(t)) flags.push("tekrar");

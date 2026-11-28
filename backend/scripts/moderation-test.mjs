@@ -9,6 +9,8 @@ const clean = [
   // Türkçe karakter tuzakları (şık/sık/sıkık -> "sik" olarak okunmamalı)
   "Saat çok şık, pil uzun gidiyor.", "Çok şık tırnak koruması var", "Sık sık kullanıyorum", "Sıkı bir kılıf, sıkıntı yok",
   "Sıkık bir tasarım ama sağlam", "ŞIK ve hafif bir saat", "SAAT ÇOK ŞIK", "Bıçak gibi keskin bir ses", "Kayışı çok sıktım ama oldu",
+  // "ına koy" kalıbı meşru cümleleri bozmamalı
+  "Çantasına koydum, rahat sığıyor", "Kına koydum", "Bina koyu renk", "Ayına bir kez şarj ediyorum", "Kutusuna koyabilirsin", "Bina goyu renkli", "Bina kodu doğru yazılmış", "Koyun postu gibi yumuşak", "Kodum çalıştı, klavye hızlı", "Bina koyu mavi", "Kınaya gelmişim", "Pili cebine koydum",
 ];
 const bad = [
   ["Bu ürün tam bir orospu çocuğu", "KUFUR_HAKARET"], ["amk kargo geç geldi", "KUFUR_HAKARET"], ["PİÇ gibi bir firma", "KUFUR_HAKARET"],
@@ -16,7 +18,10 @@ const bad = [
   ["@mına koyayım böyle ürünün", "KUFUR_HAKARET"], ["amıııına koyayım", "KUFUR_HAKARET"], ["orospuuuuu", "KUFUR_HAKARET"],
   ["o r o s p u çocukları", "KUFUR_HAKARET"], ["ANANI sikerim", "KUFUR_HAKARET"], ["siktirgit buradan", "KUFUR_HAKARET"],
   ["SIKTIR git", "KUFUR_HAKARET"], ["şerefsiz firma", "KUFUR_HAKARET"], ["piç kurusu", "KUFUR_HAKARET"], ["Göt herif", "KUFUR_HAKARET"],
-  ["S I K T I R", "KUFUR_HAKARET"], ["bu da bok gibi", "KUFUR_HAKARET"],
+  ["S I K T I R", "KUFUR_HAKARET"],
+  // kaçış denemeleri
+  ["böyle saatin @wına koyayım", "KUFUR_HAKARET"], ["@vına koyayım", "KUFUR_HAKARET"], ["a.mına koyayım", "KUFUR_HAKARET"],
+  ["аmına koyayım", "KUFUR_HAKARET"], ["@wına goyayım", "KUFUR_HAKARET"], ["@wına _/goduğum", "KUFUR_HAKARET"], ["amına koduğum", "KUFUR_HAKARET"], ["Koduğumun saati", "KUFUR_HAKARET"], ["amına kodumun", "KUFUR_HAKARET"], ["@wına.goyayım böyle saatin çok şıkı", "KUFUR_HAKARET"], ["amına qoyayım", "KUFUR_HAKARET"], ["or\u200Bospu", "KUFUR_HAKARET"], ["sürtük", "KUFUR_HAKARET"], ["bu da bok gibi", "KUFUR_HAKARET"],
   ["Beni arayın 0532 123 45 67", "KISISEL_VERI"], ["+90 532 123 45 67 numaramdan ulaşın", "KISISEL_VERI"], ["05321234567", "KISISEL_VERI"],
   ["TC kimlik numaram 10000000146", "KISISEL_VERI"], ["mail: ali@example.com yazın", "KISISEL_VERI"],
   ["IBAN TR33 0006 1005 1978 6457 8413 26 buraya atın", "KISISEL_VERI"],
