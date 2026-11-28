@@ -1,3 +1,5 @@
+> **Not:** Bu belge 2026-11-28 öğleden sonrasının bağlam özetidir, kod bundan sonra ilerledi. Güncel özet için README.md ve docs/AI-BRIEFING.md dosyalarına bak.
+
 # ProofReview: AI Bağlam ve Checkpoint Belgesi
 
 > Bu belge bir yapay zekâ asistanına verilmek üzere yazılmıştır. Sıfır bağlamla başlıyorsan önce baştan sona oku, sonra yalnızca kendi görevinin (bkz. "Görevler") sınırları içinde çalış. Burada yazılmayan bir şeyi uydurma, emin olmadığında kullanıcıya sor.
