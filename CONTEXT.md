@@ -191,3 +191,9 @@ cd backend && node scripts/try-chain.mjs   # zincirden okur ve doğrular (anahta
 - **CORS** varsayılan olarak kapalı (sayfalar aynı sunucudan gelir). Ayrı geliştirme sunucusu için: `CORS_ORIGIN=http://localhost:5173`.
 - **Ön kontrol:** `cd backend && node scripts/preflight.mjs`: Node, dosyalar, anahtar-adres eşleşmesi, devnet erişimi, program/mağaza/ürün hesapları, relayer bakiyesi, testler, sunucu ve sayfalar. Para harcamaz, yazmaz. `HAZIR` görmeden sunuma başlama.
 - **Yeni ürün:** `node scripts/add-product.mjs SKU-1010 "Ad" [sipariş sayısı] [--dry-run]` zincire ürün kaydeder (authority öder), `config.devnet.json` ve `data/orders.json` dosyalarını günceller. Sunucuyu yeniden başlat. Mağaza sayfası `?sku=SKU-1010` ile o ürüne bakar. Sunum için hep taze bir ürün kullan; prova için ayrı bir ürün.
+
+## Hız sınırı, relayer koruması ve yazar silmesi (28 Kasım, akşam)
+- `backend/src/guard.mjs`: bellek içi hız sınırı (10 dk pencere). Aynı siparişe 5 hatalı kod, aynı IP'den 15 hatalı sipariş denemesi, 20 yorum gönderimi, dakikada 300 API isteği sınırı. 429 döner. Kapatmak: `GUARD=off`. Vekil sunucu arkasında: `TRUST_PROXY=1`.
+- Relayer bakiyesi 0.005 SOL altındaysa yeni yorum 503 `RELAYER_LOW` ile reddedilir (30 sn önbellekli).
+- `POST /api/products/:sku/reviews/:orderId/delete` `{code}`: yazar kendi yorumunun metnini ve salt'ını siler (KVKK). Zincirde hash ve puan kalır. Durum `.local/deleted.json` içinde, listede `status: "Deleted"`. `ORDER_CHECK=off` iken devre dışı.
+- Listeleme artık tek `getMultipleAccountsInfo` çağrısıyla yapılır; zincir okumaları 3 kez denenir.
