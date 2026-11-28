@@ -41,3 +41,6 @@ anchor test                      # program testleri (Anchor 1.2.x, Solana CLI 4.
 | `backend/chain-submit` | Yorumu zincire yazma (relayer + attester) |
 | `frontend/demo` | Demo sayfası, hash doğrulama, kurcalama butonu |
 | `docs/pitch` | Pitch, demo videosu, 30 Türkçe örnek yorum |
+
+## Lisanslar
+Türkçe küfür sözlüğü (`backend/data/badwords.tr.txt`): LDNOOBW, CC BY 4.0, https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words

@@ -1,0 +1,143 @@
+// ProofReview backend sunucusu. Çalıştır: cd backend && node src/server.mjs  (PORT, HOST ile değişir)
+// Akış: moderasyon -> zincir (chain.mjs) -> veritabanı. Moderasyon ve DB için önce arkadaşların dosyaları
+// (moderation.mjs, db.mjs) aranır, yoksa *.fallback.mjs kullanılır.
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { readProduct, readReview, submitReview, redactReview, verifyReview } from "./chain.mjs";
+
+const ROOT = path.join(import.meta.dirname, "..");
+const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "config.devnet.json"), "utf8"));
+const PORT = Number(process.env.PORT ?? 3000);
+const HOST = process.env.HOST ?? "127.0.0.1";
+
+async function pick(name) {
+  try {
+    const m = await import(`./${name}.mjs`);
+    console.log(`[${name}] takımın modülü kullanılıyor`);
+    return m;
+  } catch (e) {
+    if (e.code !== "ERR_MODULE_NOT_FOUND" || !String(e.message).includes(`${name}.mjs`)) throw e;
+    console.log(`[${name}] bulunamadı, varsayılan (${name}.fallback.mjs) kullanılıyor`);
+    return import(`./${name}.fallback.mjs`);
+  }
+}
+const { moderate } = await pick("moderation");
+const db = await pick("db");
+
+// Kurulumda zincire yazılan ilk yorumu DB'ye de ekle (doğrulama demosu için).
+async function seedFirstReview() {
+  const f = path.join(ROOT, ".local", "first-review.json");
+  if (!fs.existsSync(f) || (await db.getReview("SKU-1001", "demo-0001"))) return;
+  const first = JSON.parse(fs.readFileSync(f, "utf8"));
+  await db.saveReview({ sku: "SKU-1001", orderId: "demo-0001", rating: 5, text: first.text, saltHex: first.saltHex,
+    commentHashHex: first.commentHashHex, reviewAddress: first.review, signature: first.signature,
+    status: "Active", createdAt: new Date().toISOString() });
+  console.log("İlk yorum DB'ye eklendi (SKU-1001 / demo-0001)");
+}
+await seedFirstReview();
+
+const hasSku = (sku) => cfg.products.some((p) => p.sku === sku);
+const ORDER_RE = /^[A-Za-z0-9_-]{3,40}$/;
+
+function send(res, status, body) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" });
+  res.end(JSON.stringify(body));
+}
+async function readBody(req) {
+  let size = 0; const chunks = [];
+  for await (const c of req) { size += c.length; if (size > 20_000) throw Object.assign(new Error("gövde çok büyük"), { status: 413 }); chunks.push(c); }
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); }
+  catch { throw Object.assign(new Error("geçersiz JSON"), { status: 400 }); }
+}
+const bad = (msg) => Object.assign(new Error(msg), { status: 400 });
+
+async function listProducts() {
+  return Promise.all(cfg.products.map(async (p) => {
+    const s = await readProduct(p.sku);
+    return { sku: p.sku, name: p.name, average: s.average, averageWithoutRedacted: s.averageWithoutRedacted,
+      totalReviews: s.totalReviews, ratingCounts: s.ratingCounts, redactedCounts: s.redactedCounts };
+  }));
+}
+
+async function listReviews(sku) {
+  const rows = await db.getReviews(sku);
+  const out = await Promise.all(rows.map(async (r) => {
+    const base = { orderId: r.orderId, rating: r.rating, createdAt: r.createdAt };
+    if (r.status === "Redacted" || !r.text || !r.saltHex) return { ...base, text: null, status: "Redacted", verified: null };
+    const v = await verifyReview({ sku, orderId: r.orderId, text: r.text, saltHex: r.saltHex });
+    if (v.status === "Redacted") return { ...base, text: null, status: "Redacted", verified: null };
+    return { ...base, text: r.text, status: "Active", verified: v.ok };
+  }));
+  return out.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
+async function createReview(body) {
+  const { sku, orderId, rating, text } = body;
+  if (!hasSku(sku)) throw bad("bilinmeyen sku");
+  if (typeof orderId !== "string" || !ORDER_RE.test(orderId)) throw bad("orderId 3-40 karakter (harf, rakam, - _) olmalı");
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw bad("rating 1-5 tam sayı olmalı");
+  if (typeof text !== "string") throw bad("text zorunlu");
+
+  const m = await moderate(text);
+  if (!m.ok) return [422, { ok: false, reason: m.reason, flags: m.flags }];
+  if (await db.getReview(sku, orderId)) return [409, { error: "DUPLICATE_ORDER", message: "bu sipariş için zaten yorum var" }];
+
+  let r;
+  try { r = await submitReview({ sku, orderId, rating, text }); }
+  catch (e) { if (e.code === "DUPLICATE_ORDER") return [409, { error: "DUPLICATE_ORDER", message: e.message }]; throw e; }
+  try {
+    await db.saveReview({ sku, orderId, rating, text: r.text, saltHex: r.saltHex, commentHashHex: r.commentHashHex,
+      reviewAddress: r.review, signature: r.signature, status: "Active", createdAt: new Date().toISOString() });
+  } catch (e) {
+    console.error("!!! DB YAZILAMADI, BU SATIRI KAYBETME:", JSON.stringify({ sku, orderId, text: r.text, saltHex: r.saltHex }));
+    throw e;
+  }
+  return [201, { review: r.review, signature: r.signature }];
+}
+
+async function adminRedact(body) {
+  const { sku, orderId, reason } = body;
+  if (!hasSku(sku)) throw bad("bilinmeyen sku");
+  if (![1, 2, 3].includes(reason)) throw bad("reason 1, 2 veya 3 olmalı");
+  if (!(await db.getReview(sku, orderId))) return [404, { error: "yorum DB'de yok" }];
+  const onChain = await readReview({ sku, orderId });
+  if (!onChain) return [404, { error: "yorum zincirde yok" }];
+  if (onChain.status === "Redacted") return [409, { error: "ALREADY_REDACTED" }];
+  const signature = await redactReview({ sku, orderId, reason });
+  await db.redactLocal(sku, orderId);
+  return [200, { signature }];
+}
+
+async function demoTamper(body) {
+  const { sku, orderId, text } = body;
+  if (typeof text !== "string") throw bad("text zorunlu");
+  return (await db.tamperText(sku, orderId, text)) ? [200, { ok: true }] : [404, { error: "yorum DB'de yok" }];
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://x");
+  const parts = url.pathname.split("/").filter(Boolean);
+  try {
+    if (req.method === "OPTIONS") return send(res, 204, {});
+    if (req.method === "GET" && url.pathname === "/") {
+      const f = path.join(ROOT, "public", "index.html");
+      if (fs.existsSync(f)) { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); return res.end(fs.readFileSync(f)); }
+      return send(res, 200, { name: "ProofReview API", docs: "bkz. CONTEXT.md" });
+    }
+    if (req.method === "GET" && url.pathname === "/api/products") return send(res, 200, await listProducts());
+    if (req.method === "GET" && parts[0] === "api" && parts[1] === "products" && parts[3] === "reviews") {
+      if (!hasSku(parts[2])) return send(res, 404, { error: "bilinmeyen sku" });
+      return send(res, 200, await listReviews(parts[2]));
+    }
+    if (req.method === "POST" && url.pathname === "/api/reviews") { const [s, b] = await createReview(await readBody(req)); return send(res, s, b); }
+    if (req.method === "POST" && url.pathname === "/api/admin/redact") { const [s, b] = await adminRedact(await readBody(req)); return send(res, s, b); }
+    if (req.method === "POST" && url.pathname === "/api/demo/tamper") { const [s, b] = await demoTamper(await readBody(req)); return send(res, s, b); }
+    return send(res, 404, { error: "yok" });
+  } catch (e) {
+    if (!e.status) console.error(e);
+    return send(res, e.status ?? 500, { error: e.message ?? String(e) });
+  }
+});
+server.listen(PORT, HOST, () => console.log(`ProofReview sunucusu: http://${HOST}:${PORT}`));
