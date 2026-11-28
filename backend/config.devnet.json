@@ -1,0 +1,29 @@
+{
+  "rpc": "https://api.devnet.solana.com",
+  "programId": "DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo",
+  "merchant": "6UqY7cbC4ivHtbSQvoy72yyKNzXBEHTNrTWScssycAoG",
+  "authority": "D7QcuJRnP92GkLVdmkfCRLjVhurH9QMk5tsegCnfsqxt",
+  "moderator": "ECnwZ1GqGJ3T4MnF4Aa5fCuU5KJoAQJerGWci6zHPuRF",
+  "attester": "Jp4veqCQk5uXBXTcCT5ozyJjccC5YbJ7TSmgBfpYhML",
+  "relayer": "BHQcTwz9qbprWfhSbVknuhd8wDFUAJJwBeJLwvoxKshs",
+  "products": [
+    {
+      "sku": "SKU-1001",
+      "name": "Kablosuz Kulaklık",
+      "productIdHashHex": "51765b4ef81d0d75ed160f1905bfb65c1ef883410a265c56bf951f6fc7582258",
+      "pda": "HjE2p8GxmEhEy5zz5FfDTxpRS71c6c2ZH93TDr6mgK1c"
+    },
+    {
+      "sku": "SKU-1002",
+      "name": "Akıllı Saat",
+      "productIdHashHex": "a9aaade85107df154f7b22cd7eb27d28caed93c11c0938436268b8384e8a13a4",
+      "pda": "9APMYWfx9CXjapdCsa2CfZ2UzQ66y4pMAs8W5qAUqAuX"
+    },
+    {
+      "sku": "SKU-1003",
+      "name": "Mekanik Klavye",
+      "productIdHashHex": "eeb6d3fcdb145c6b00da6695c4d4276523de7c304034e5e15b7eba2c610f0aa3",
+      "pda": "H7CuUCM7CN3fwDhJnXuwwSFjHuWNBFrbouMKeYukHpws"
+    }
+  ]
+}
