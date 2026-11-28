@@ -43,7 +43,8 @@ anchor test                      # program testleri (Anchor 1.2.x, Solana CLI 4.
 | `docs/pitch` | Pitch, demo videosu, 30 Türkçe örnek yorum |
 
 ## Lisanslar
-Türkçe küfür sözlüğü (`backend/data/badwords.tr.txt`): LDNOOBW, CC BY 4.0, https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+The [Turkish word list](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words/blob/5faf2ba42d7b1c0977169ec3611df25a3c08eb13/tr) (`backend/data/badwords.tr.txt`) and the [English source list](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words/blob/5faf2ba42d7b1c0977169ec3611df25a3c08eb13/en) are part of LDNOOBW, © 2012–2020 Shutterstock, Inc., under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The Turkish entries are unchanged. ProofReview's `backend/data/badwords.en.txt` uses a subset of English entries and adds common inflections. English matching uses whole words and covers selected masked, spaced, and letter–number variants.
 
 ## Patika tarayıcı demosu
 

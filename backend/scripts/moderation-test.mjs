@@ -11,6 +11,12 @@ const clean = [
   "Sıkık bir tasarım ama sağlam", "ŞIK ve hafif bir saat", "SAAT ÇOK ŞIK", "Bıçak gibi keskin bir ses", "Kayışı çok sıktım ama oldu",
   // "ına koy" kalıbı meşru cümleleri bozmamalı
   "Çantasına koydum, rahat sığıyor", "Kına koydum", "Bina koyu renk", "Ayına bir kez şarj ediyorum", "Kutusuna koyabilirsin", "Bina goyu renkli", "Bina kodu doğru yazılmış", "Koyun postu gibi yumuşak", "Kodum çalıştı, klavye hızlı", "Bina koyu mavi", "Kınaya gelmişim", "Pili cebine koydum",
+  // Temiz İngilizce yorumlar, coğrafi isimler ve olumsuz geri bildirim.
+  "The headphones fit well and the sound is clear.",
+  "I disliked the fit and would return the item.",
+  "The classic case includes a compass and a charging cable.",
+  "I received it in Scunthorpe and the shipment arrived on time.",
+  "A B C D buttons are easy to press.",
 ];
 const bad = [
   ["Bu ürün tam bir orospu çocuğu", "KUFUR_HAKARET"], ["amk kargo geç geldi", "KUFUR_HAKARET"], ["PİÇ gibi bir firma", "KUFUR_HAKARET"],
@@ -27,6 +33,13 @@ const bad = [
   ["IBAN TR33 0006 1005 1978 6457 8413 26 buraya atın", "KISISEL_VERI"],
   ["Daha ucuzu için www.ornek.com adresine gidin", "SPAM_ALAKASIZ"], ["https://bit.ly/abc", "SPAM_ALAKASIZ"],
   ["aaaaaaaaaaaaaaaaaa", "SPAM_ALAKASIZ"], ["   ", "SPAM_ALAKASIZ"], ["x".repeat(501), "SPAM_ALAKASIZ"],
+  ["This is fucking awful.", "KUFUR_HAKARET"], ["This is bullshit.", "KUFUR_HAKARET"],
+  ["This sounds like sh1t.", "KUFUR_HAKARET"], ["What the f*ck?", "KUFUR_HAKARET"],
+  ["This is sh*t.", "KUFUR_HAKARET"], ["You b!tch.", "KUFUR_HAKARET"],
+  ["F.U.C.K. this product.", "KUFUR_HAKARET"], ["I said f.u.c.k this product.", "KUFUR_HAKARET"],
+  ["I f.u.c.k with this.", "KUFUR_HAKARET"], ["f u c k this product", "KUFUR_HAKARET"],
+  ["What an a**hole.", "KUFUR_HAKARET"], ["This is bullsh\u200bit.", "KUFUR_HAKARET"],
+  ["@mına koyum", "KUFUR_HAKARET"], ["@mına_goyam", "KUFUR_HAKARET"],
 ];
 let fails = 0;
 for (const t of clean) { const r = moderate(t); if (!r.ok) { fails++; console.log("YANLIŞ RED:", JSON.stringify(t), r); } }
