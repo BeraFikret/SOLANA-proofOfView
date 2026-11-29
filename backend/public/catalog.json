@@ -1,9 +1,11 @@
 {
   "SKU-1001": {
-    "hidden": true
+    "hidden": true,
+    "name": "Wireless Headphones"
   },
   "SKU-1005": {
-    "hidden": true
+    "hidden": true,
+    "name": "Patika Wireless Headphones"
   },
   "SKU-1010": {
     "name": "Patika Wireless Headphones",

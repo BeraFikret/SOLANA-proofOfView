@@ -49,7 +49,7 @@ function key(role) {
 
 function product(sku) {
   const p = cfg.products.find((x) => x.sku === sku);
-  if (!p) throw new Error("Bilinmeyen ürün: " + sku);
+  if (!p) throw new Error("Unknown product: " + sku);
   return { ...p, key: new PublicKey(p.pda) };
 }
 
@@ -60,7 +60,7 @@ export const reviewAddress = (sku, orderId) =>
 function wrapError(e) {
   const text = (e.message ?? "") + (e.logs ? e.logs.join("\n") : "");
   if (text.includes("already in use")) {
-    const err = new Error("DUPLICATE_ORDER: bu sipariş için zaten yorum var");
+    const err = new Error("DUPLICATE_ORDER: a review already exists for this order");
     err.code = "DUPLICATE_ORDER";
     return err;
   }
@@ -72,7 +72,7 @@ const send = (tx, signers) => sendAndConfirmTransaction(conn, tx, signers, { com
 // Yorumu zincire yazar. Başarılı olursa DÖNEN text + saltHex veritabanına kaydedilmeli:
 // salt kaybolursa yorum sonradan doğrulanamaz.
 export async function submitReview({ sku, orderId, rating, text, tags = 0 }) {
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error("rating 1-5 olmalı");
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error("Rating must be between 1 and 5");
   const p = product(sku);
   const review = reviewAddress(sku, orderId);
   const normalized = normalizeComment(text);
@@ -111,7 +111,7 @@ export async function readReview({ sku, orderId }) {
   if (!info) return null;
   if (!info.owner.equals(PROGRAM_ID) || !info.data.subarray(0, 8).equals(reviewDiscriminator) ||
       !info.data.subarray(8, 40).equals(product(sku).key.toBuffer()) || info.data.length < 96) {
-    throw Object.assign(new Error("ReviewAccount beklenen programa veya ürüne ait değil."), {
+    throw Object.assign(new Error("ReviewAccount does not belong to the expected program or product."), {
       code: "INVALID_REVIEW_ACCOUNT",
     });
   }

@@ -27,7 +27,7 @@ if (modMode) { // ?mod=1: moderatör parolası alanı (parola sunucu terminalind
   label.className = "mod-token";
   label.append("Moderator password ");
   const input = document.createElement("input");
-  input.type = "password"; input.autocomplete = "off"; input.placeholder = "sunucu terminalindeki parola";
+  input.type = "password"; input.autocomplete = "off"; input.placeholder = "Password printed in the server terminal";
   try { input.value = sessionStorage.getItem("proofreview-admin") ?? ""; } catch { /* önbellek yoksa boş kalır */ }
   input.addEventListener("input", () => { try { sessionStorage.setItem("proofreview-admin", input.value.trim()); } catch { /* yoksay */ } });
   label.append(input);

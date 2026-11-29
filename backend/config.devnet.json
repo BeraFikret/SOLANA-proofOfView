@@ -9,43 +9,43 @@
   "products": [
     {
       "sku": "SKU-1001",
-      "name": "Kablosuz Kulaklık",
+      "name": "Wireless Headphones",
       "productIdHashHex": "51765b4ef81d0d75ed160f1905bfb65c1ef883410a265c56bf951f6fc7582258",
       "pda": "HjE2p8GxmEhEy5zz5FfDTxpRS71c6c2ZH93TDr6mgK1c"
     },
     {
       "sku": "SKU-1002",
-      "name": "Akıllı Saat",
+      "name": "Pulse Smartwatch",
       "productIdHashHex": "a9aaade85107df154f7b22cd7eb27d28caed93c11c0938436268b8384e8a13a4",
       "pda": "9APMYWfx9CXjapdCsa2CfZ2UzQ66y4pMAs8W5qAUqAuX"
     },
     {
       "sku": "SKU-1003",
-      "name": "Mekanik Klavye",
+      "name": "Tactile Mechanical Keyboard",
       "productIdHashHex": "eeb6d3fcdb145c6b00da6695c4d4276523de7c304034e5e15b7eba2c610f0aa3",
       "pda": "H7CuUCM7CN3fwDhJnXuwwSFjHuWNBFrbouMKeYukHpws"
     },
     {
       "sku": "SKU-1005",
-      "name": "Patika Kablosuz Kulaklık",
+      "name": "Patika Wireless Headphones",
       "productIdHashHex": "bd3cfeb9f0ace466f057c768241a9498236e47fd9762fb0c4534f1b86f78cf0c",
       "pda": "CukG4T3npnVPK9Zb58pFDm51T1h9nzSqve6UHSK9iNfG"
     },
     {
       "sku": "SKU-1010",
-      "name": "Patika Kablosuz Kulaklık",
+      "name": "Patika Wireless Headphones",
       "productIdHashHex": "663695bb2e3aab1370617994cd120460ff5ff7da763177e822bd144efabb11aa",
       "pda": "BG3dzZ95qZ8ysYGT8M4SEdzrLyDqDdD48SyM3ddXR59i"
     },
     {
       "sku": "SKU-1011",
-      "name": "Taşınabilir Hoparlör",
+      "name": "Portable Bluetooth Speaker",
       "productIdHashHex": "47142a6d6d3dd769189bc5ac95444e6a5f833d19e52385e3afcbac395898ffa9",
       "pda": "AJ9amo9kdbmUXfX3wTRNcJTPJb5E5zWKvT9TPy1H2i1f"
     },
     {
       "sku": "SKU-1012",
-      "name": "Şehir Sırt Çantası",
+      "name": "City Backpack",
       "productIdHashHex": "3ef13aacd2fb748495973554cca0fb24fca2b3e67d09b98019509073d0f299ed",
       "pda": "7VvnAx5c1UPST3igZAHQQWoZTFQ9k12315YYoJjH7Cmr"
     },
