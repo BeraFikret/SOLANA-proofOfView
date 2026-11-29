@@ -121,7 +121,8 @@ function renderReview(review) {
   originalButton.hidden = true; // tek doğrulama düğmesi kaldı
   browserButton.addEventListener("click", async () => {
     browserButton.disabled = true;
-    feedback(note, "Reading the on-chain record…");
+    browserProof.hidden = true;
+    feedback(note, "Verifying: reading Solana and comparing fingerprints…", "pending");
     try {
       const result = await verifyInBrowser({ text: review.text, saltHex: review.saltHex, reviewAddress: review.reviewAddress, productAddress: review.productAddress, rating: review.rating });
       if (result.notFound) { feedback(note, "No on-chain record was found for this review.", "error"); return; }
@@ -141,11 +142,16 @@ function renderReview(review) {
   candidate.value = review.text ?? "";
   showLink(card.querySelector(".account-link"), "address", review.reviewAddress);
   showLink(card.querySelector(".transaction-link"), "tx", review.signature);
+  showLink(card.querySelector(".removal-link"), "tx", review.redaction?.signature);
 
   function markRedacted() {
     setStatus(badge, "redacted");
     const r = review.redaction;
-    comment.replaceChildren("This review was removed by a moderator.");
+    comment.replaceChildren();
+    const preserved = document.createElement("strong");
+    preserved.className = "rating-preserved";
+    preserved.textContent = `Text removed · ${review.rating}-star rating preserved`;
+    comment.append(preserved);
     const why = document.createElement("small");
     why.style.display = "block";
     why.style.marginTop = "6px";
@@ -189,7 +195,7 @@ function renderReview(review) {
     }
   }
 
-  if (modMode && review.status !== "Redacted") {
+  if (modMode && review.status === "Active") {
     const bar = document.createElement("div");
     bar.className = "actions mod-bar";
     const reason = document.createElement("select");
@@ -206,7 +212,7 @@ function renderReview(review) {
     const ready = () => { redact.disabled = !(reason.value && who.value.trim().length >= 2 && why.value.trim().length >= 5); };
     for (const n of [reason, who, why]) n.addEventListener("input", ready);
     const attack = document.createElement("button");
-    attack.type = "button"; attack.className = "button danger"; attack.textContent = "Demo: simulate a server-side attack (not a moderator feature)";
+    attack.type = "button"; attack.className = "button danger"; attack.textContent = "Simulate database tampering";
     const run = async (button, path, body) => {
       button.disabled = true;
       try { await api(path, body); await Promise.all([refreshReviews(), refreshStats()]); }
@@ -218,8 +224,15 @@ function renderReview(review) {
     });
     attack.addEventListener("click", () => run(attack, "/api/demo/tamper", { sku, orderId: review.orderId, text: "Terrible product, do not buy!" }));
     bar.style.width = "100%"; reason.style.width = "auto";
-    bar.append(reason, who, why, redact, attack);
-    card.append(bar);
+    bar.append(reason, who, why, redact);
+    const demoBox = document.createElement("section");
+    demoBox.className = "demo-attack";
+    const demoTitle = document.createElement("h4");
+    demoTitle.textContent = "Demo only: simulate database tampering";
+    const demoHint = document.createElement("p");
+    demoHint.textContent = "Test a server-side text edit. This is not a moderator feature. The on-chain fingerprint stays unchanged; verify again to detect the edit.";
+    demoBox.append(demoTitle, demoHint, attack);
+    card.append(bar, demoBox);
   }
 
   originalButton.addEventListener("click", () => verify(comment.textContent, true));
@@ -323,11 +336,13 @@ async function refreshReviews() {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   submit.disabled = true;
-  feedback(formFeedback, "Sending your review to Solana Devnet…");
+  submit.textContent = "Submitting…";
+  form.setAttribute("aria-busy", "true");
+  feedback(formFeedback, "Submitting review · checking eligibility and content, then waiting for Devnet confirmation…", "pending");
   try {
     const orderId = orderField.value;
     await api("/api/reviews", { sku, orderId, rating: Number(form.elements.rating.value), text: form.elements.comment.value, code: codeField.value });
-    feedback(formFeedback, "Review written to Devnet.", "success");
+    feedback(formFeedback, "✓ Confirmed on Devnet · rating and fingerprint recorded.", "success");
     form.elements.comment.value = "";
     orderField.value = "";
     codeField.value = "";
@@ -336,6 +351,8 @@ form.addEventListener("submit", async (event) => {
     feedback(formFeedback, error.message, "error");
   } finally {
     submit.disabled = false;
+    submit.textContent = "Submit review";
+    form.setAttribute("aria-busy", "false");
   }
 });
 

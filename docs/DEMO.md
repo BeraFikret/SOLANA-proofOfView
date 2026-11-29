@@ -1,16 +1,16 @@
 # ProofReview: demo walkthrough and Q&A
 
-This page describes the live demo of the storefront and answers common questions. For the system overview and limits see the [README](../README.md).
+This file is an extended rehearsal walkthrough and reviewer Q&A. For the Dev3pack three-minute public submission video, use the event-specific [submission runbook](DEV3PACK-SUBMISSION.md), which contains the approved flow and exact English narration. For the system overview and limits see the [README](../README.md).
 
-## Demo walkthrough (about 3 minutes)
+## Extended feature rehearsal (not the submission video)
 
 The server must run on the machine that holds the role key files. The **password** printed in the server terminal at startup ("parola: ...") is both the **moderator password** and the **admin key** of `/mailbox.html`.
 
 **Products:** rehearse on one product and record on a fresh one, because every order can be reviewed only once, forever.
 
 **Setup:**
-1. Terminal: `cd ~/proofreview/backend && node src/server.mjs`. Keep it visible but off-camera. Copy the printed password.
-2. Browser tabs: (A) `http://localhost:3000/`, (B) `http://localhost:3000/mailbox.html`. Enter the password in tab B's "Admin key" field and choose the product.
+1. Terminal: `cd ~/proofreview/backend && PORT=3001 node src/server.mjs`. Keep it visible but off-camera. Copy the printed password.
+2. Browser tabs: (A) `http://localhost:3001/`, (B) `http://localhost:3001/mailbox.html`. Enter the password in tab B's "Admin key" field and choose the product.
 3. Make sure there are at least 3 delivered, unreviewed orders for the product (tab B lists them). If not, add demo orders: `cd backend && node scripts/add-orders.mjs SKU-1011 6` (local file only, no chain transaction).
 4. Use a clean browser window, zoom 100–110%, no other tabs visible. Avoid reloading the pages in quick succession.
 

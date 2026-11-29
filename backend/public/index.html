@@ -47,7 +47,8 @@
                 <button type="button" class="button verify">Verify original text</button>
                 <button type="button" class="button verify-browser">Verify independently in browser</button>
                 <a class="account-link" target="_blank" rel="noopener noreferrer" hidden>Explorer account</a>
-                <a class="transaction-link" target="_blank" rel="noopener noreferrer" hidden>Explorer transaction</a>
+                <a class="transaction-link" target="_blank" rel="noopener noreferrer" hidden>Submission transaction ↗</a>
+                <a class="removal-link" target="_blank" rel="noopener noreferrer" hidden>Removal transaction ↗</a>
               </div>
               <details class="tamper">
                 <summary>Tamper test: edit the text and compare it with the chain</summary>
@@ -57,7 +58,7 @@
               </details>
               <p class="feedback verification-feedback" role="status"></p>
               <div class="proof-hashes" hidden></div>
-              <div class="browser-proof" hidden></div>
+              <div class="browser-proof" role="status" aria-live="polite" hidden></div>
             </article>
           </template>
         </div>
@@ -93,5 +94,6 @@
 
   </main>
   <footer class="wrap footer"><span>Patika demo store</span><span>ProofReview · Anchor</span></footer>
+  <script type="module" src="/theme.js"></script>
 </body>
 </html>

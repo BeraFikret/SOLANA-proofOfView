@@ -38,7 +38,7 @@ console.log(`\nProofReview ön kontrol (${new Date().toLocaleString("tr-TR")})\n
 
 // 1) ortam ve dosyalar
 Number(process.versions.node.split(".")[0]) >= 20 ? ok(`Node ${process.versions.node}`) : fail(`Node ${process.versions.node}: en az 20 gerekir`);
-for (const f of ["config.devnet.json", "data/orders.json", "public/index.html", "public/classic.html", "src/server.mjs", "src/chain.mjs"]) {
+for (const f of ["config.devnet.json", "data/orders.json", "public/index.html", "public/shop.html", "public/mailbox.html", "public/theme.js", "src/server.mjs", "src/chain.mjs"]) {
   fs.existsSync(path.join(ROOT, f)) ? ok(`dosya var: ${f}`) : fail(`dosya yok: ${f}`);
 }
 fs.existsSync(path.join(ROOT, "data", "badwords.tr.txt")) ? ok("küfür sözlüğü var (data/badwords.tr.txt)") : warn("küfür sözlüğü yok: yalnızca yerleşik liste çalışır");
@@ -98,17 +98,20 @@ try {
   Array.isArray(products) && products.length === cfg.products.length
     ? ok(`sunucu çalışıyor (${base}), ${products.length} ürün: ` + products.map((p) => `${p.sku}=${p.totalReviews} yorum`).join(", "))
     : fail(`sunucu yanıt verdi ama ürün listesi beklenmedik: HTTP ${res.status}`);
-  for (const p of ["/", "/classic.html"]) {
+  for (const [p, expectedType] of [["/", "text/html"], ["/shop.html", "text/html"], ["/mailbox.html", "text/html"], ["/theme.js", "javascript"]]) {
     const page = await fetch(base + p, { signal: AbortSignal.timeout(8000) });
-    page.ok && (page.headers.get("content-type") ?? "").includes("text/html") ? ok(`sayfa açılıyor: ${p}`) : fail(`sayfa açılmıyor: ${p} (HTTP ${page.status})`);
+    const contentType = page.headers.get("content-type") ?? "";
+    page.ok && contentType.includes(expectedType) ? ok(`sayfa/asset doğru sunuluyor: ${p}`) : fail(`${p} doğru sunulmuyor (HTTP ${page.status}, ${contentType})`);
   }
 } catch { warn(`sunucu çalışmıyor (${base}): cd backend && node src/server.mjs`); }
 
 // 6) moderatör parolası
 if (process.env.ADMIN_TOKEN) ok("moderatör parolası ADMIN_TOKEN ortam değişkeninden geliyor");
 else {
-  try { ok(`moderatör parolası: ${fs.readFileSync(path.join(ROOT, ".local", "admin-token.txt"), "utf8").trim()}  (sayfa: ${base}/?mod=1)`); }
-  catch { warn("moderatör parolası henüz oluşmadı: sunucuyu bir kez başlat"); }
+  try {
+    const token = fs.readFileSync(path.join(ROOT, ".local", "admin-token.txt"), "utf8").trim();
+    token ? ok(`moderatör parolası hazır (sayfa: ${base}/?mod=1; değer gizlendi)`) : warn("moderatör parolası henüz oluşmadı: sunucuyu bir kez başlat");
+  } catch { warn("moderatör parolası henüz oluşmadı: sunucuyu bir kez başlat"); }
 }
 
 console.log(`\n${failures === 0 ? "HAZIR" : "SORUN VAR"}: ${failures} hata, ${warnings} uyarı`);
