@@ -48,6 +48,18 @@
       "name": "Şehir Sırt Çantası",
       "productIdHashHex": "3ef13aacd2fb748495973554cca0fb24fca2b3e67d09b98019509073d0f299ed",
       "pda": "7VvnAx5c1UPST3igZAHQQWoZTFQ9k12315YYoJjH7Cmr"
+    },
+    {
+      "sku": "SKU-1013",
+      "name": "Demo Speaker",
+      "productIdHashHex": "24015a4a23f8fa8c1eeb6e7a2c769bc43e2a63fb35123570c42f136f189516f3",
+      "pda": "2duVWSTnq94z74yu1XFLYPmosEardSUPa9e4scS7ceev"
+    },
+    {
+      "sku": "SKU-1014",
+      "name": "Practice Speaker",
+      "productIdHashHex": "fab55f9afd326ec5cdabde5b8848a157c297a5dee6cbacbb91938ec4159f5357",
+      "pda": "7R7BFsiEjf9Z9Jvush9f3xjjQEn2qF4Jm8PwVFH3awC4"
     }
   ]
 }

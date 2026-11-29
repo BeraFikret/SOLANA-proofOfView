@@ -6,7 +6,7 @@ This is the event-specific script for the public demo video. Keep the finished v
 
 - Use the live WSL backend on port 3001: `cd ~/proofreview/backend && PORT=3001 node src/server.mjs`. Open `http://127.0.0.1:3001/` in the browser.
 - Keep the server terminal off camera; startup prints the moderator/admin password. Never show or share role key files, passwords, `.env`, or `backend/.local/`.
-- Use `SKU-1011` only after confirming it has one delivered, unreviewed order for each planned submission. Existing reviews on this SKU may already be redacted; that is okay, but they cannot be used for the edit demo.
+- Use `SKU-1013` (Demo Speaker) for recording and `SKU-1014` (Practice Speaker) for rehearsals. Each has eight delivered demo orders. Keep SKU-1013 unused until recording; confirm chain counts and unused orders immediately before filming. Both use new product accounts, independent of earlier test products.
 - In `/mailbox.html`, set the admin key and send invitations for two distinct, delivered, unreviewed orders. Keep the fresh valid review for the tamper demo; use the second order for the fictional-address/moderation demo. Use separate rehearsal orders or a separate product; successful rehearsal writes persist on-chain. Reserve unused orders for recording.
 - Test both examples on the exact product before recording. A rejected comment does not consume the single-use invite, so edit it and submit a suitable comment using that same link.
 - Use a clean browser profile, zoom 100-110%, hide unrelated tabs, and keep the app and Explorer on Devnet.
