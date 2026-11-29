@@ -1,56 +1,64 @@
 # ProofReview
 
-**Verifiable product reviews on Solana.** The review text stays in a normal database; only the **rating and a fingerprint (SHA-256 hash) of the text** are written to the Solana chain. If anyone, including the store, edits a review afterwards, the fingerprint no longer matches and the page turns red. Moderators never delete silently: a removal is recorded with who, why and a public note, and the number of removed reviews stays visible.
+**ProofReview helps online shoppers detect changes to product reviews by checking their fingerprints against Solana.** Stores control the review text they display. ProofReview records the rating and a salted SHA-256 fingerprint on-chain so a browser can detect when the displayed text no longer matches the recorded version.
 
-Status: hackathon prototype running on **Solana devnet** (no real money). Program ID: `DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo`
+Built for **Dev3pack Solana Hackathon**. This is a **Solana devnet prototype**, using test SOL.
 
-**Tech:** Rust / Anchor (Solana program), Node.js backend, plain HTML/JS frontend, WebCrypto in-browser verification.
-**On devnet:** program [`DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo`](https://explorer.solana.com/address/DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo?cluster=devnet) · merchant account [`6UqY7cbC4ivHtbSQvoy72yyKNzXBEHTNrTWScssycAoG`](https://explorer.solana.com/address/6UqY7cbC4ivHtbSQvoy72yyKNzXBEHTNrTWScssycAoG?cluster=devnet)
+- **Repository:** [BeraFikret/SOLANA-proofOfView](https://github.com/BeraFikret/SOLANA-proofOfView)
+- **Program ID:** `DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo`
+- **Deployment:** [Program on Solana Explorer - Devnet](https://explorer.solana.com/address/DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo?cluster=devnet)
+- **Merchant:** [Merchant account - Devnet](https://explorer.solana.com/address/6UqY7cbC4ivHtbSQvoy72yyKNzXBEHTNrTWScssycAoG?cluster=devnet)
+- **Demo script:** [Three-minute recording plan and Explorer walkthrough](docs/DEV3PACK-SUBMISSION.md)
 
-## 30-second summary for reviewers
+## What is implemented
 
-- **One-line pitch:** product reviews you can **check instead of trust**: text off-chain, rating + SHA-256 fingerprint on Solana; any later edit is detected by anyone, in their own browser.
-- **What is built and working (devnet):** locked Anchor program (4 instructions, 8 tests), backend with order gate + moderation + chain writes, single-use e-mail review links, transparent moderator removals (reason, name, public note), in-browser verification, tamper demo, English storefront with 5 products.
-- **What is a demo simplification:** order data is a demo list (not a real e-commerce system), the "e-mail" is a demo inbox page, one shared moderator password. Details in [Known limits](#known-limits).
-- **Trying it:** reading and verifying work on any machine; publishing reviews needs role key files held by the team, so the **demo video** shows the complete write flow.
+- An Anchor program with four instructions: initialize a merchant, register a product, submit a review, and redact a review.
+- One review per order enforced through the review account's deterministic address. A redacted or locally deleted review cannot be submitted again for that order.
+- Backend order checks and an English/Turkish word and pattern moderation filter before chain submission.
+- Single-use review invitation links and a local demo mailbox. Rejected comments leave the invitation available for another attempt.
+- Browser verification using WebCrypto and direct reads from Solana devnet. If direct access fails, the UI reports a server fallback; that fallback is not independent browser verification.
+- Moderator removal with an on-chain status and reason code. Moderator names and public notes are stored locally and displayed by the app.
+- A moderator-only demo action that changes stored review text so the fingerprint mismatch can be demonstrated.
+- An English storefront with five visible products and a persistent pink-theme switch.
 
-### Check our claims yourself (about 5 minutes)
+The system is **tamper-evident**. Its chain record supplies a reference against which displayed content can be checked. Order authenticity still depends on the merchant/attester, and the merchant can withhold off-chain content.
 
-| Claim | How to check |
-|---|---|
-| The program is deployed on devnet | Open the program link above. |
-| Fingerprint code is correct | `node backend/src/hash.test.mjs` prints V1–V3 OK (Node only, no install). |
-| Program rules: one review per order, rating 1–5, only attester/moderator may sign | `anchor test` (8 tests, see `programs/proofreview/tests/`). |
-| Profanity / personal data is stopped before the chain | `cd backend && node scripts/moderation-test.mjs` prints `MODERASYON TESTİ OK (39 temiz, 56 kötü)`. |
-| Order gate rejects fake, wrong-product, wrong-code, undelivered orders | `cd backend && node scripts/orders-test.mjs`. |
-| Reviews are verified without trusting our server | Read `backend/public/verify-browser.js`: it reads the review account from devnet and recomputes the hash with WebCrypto. |
+## Why Solana
 
-## What it does
+Solana provides a public record that shoppers can read independently of the store's server. The program enforces the review account rules and authorized signing roles, while product accounts retain rating and redaction counts. A relayer pays the devnet transaction fees, so the demo customer does not need a wallet.
 
-| Problem in normal review systems | What ProofReview does |
-|---|---|
-| Fake or bought reviews | A review can only be written for a **real delivered order**, **one review per order**, and only through a **single-use link e-mailed to the buyer**. |
-| The store quietly edits or deletes reviews | The text hash is on-chain. Any edit is detected by anyone: the **"Is this review genuine? Verify"** button recomputes the hash **in your own browser** and compares it with the chain. |
-| Abusive or personal-data reviews | Reviews pass a moderation filter **before** they are written. Rejected text never reaches the chain. Misses can be removed later by a moderator. |
-| Moderation as hidden censorship | Every removal shows **who removed it, the reason and a public note**. Rating counts and the number of removed reviews remain on-chain. |
-| Privacy / right to erasure | Text is not on-chain. Deleting the text and its secret salt makes the on-chain hash impossible to reverse. Authors can delete their own review. |
+## Architecture and data
 
-**Trust model (be honest about it):** the system is **tamper-evident, not trustless.** The chain cannot stop the store from changing its database; it proves that a change happened. See [Known limits](#known-limits).
-
-## How it works
-
+```text
+Buyer opens order invitation
+          |
+          v
+HTML/JS storefront -> Node backend
+                       |-- Check delivered order and invitation
+                       |-- Moderate text; reject before chain submission
+                       |-- Relayer + attester sign submit_review
+                       v
+                 Anchor program on Solana devnet
+                       |-- Review rating, salted hash, status
+                       |-- Product rating and redaction counts
+                       |
+Node stores review text and salt locally
+          |
+          v
+Browser reads review account from devnet and recomputes SHA-256
+          -> matching record or visible mismatch
 ```
-Buyer ──e-mail link──> Store page ──> Backend (Node)
-                                       1. order check (exists, this product, delivered, not reviewed)
-                                       2. moderation filter (English + Turkish)   -> 422, nothing on-chain
-                                       3. write rating + hash to Solana devnet    (program, relayer pays the fee)
-                                       4. store text + salt in the database
-Anyone ──Verify──> browser recomputes SHA-256(text, review address, salt) and reads the hash from devnet directly
-```
 
-Hash: `SHA-256("proofreview:v1:" || u32be(len) || NFC text || review PDA address || 32-byte salt)`. Because the review address is inside the hash, the same text cannot be copied onto another review.
+| Data | Storage |
+|---|---|
+| Rating, comment hash, review status and redaction reason code | Solana accounts |
+| Product rating counts and redaction counts | Solana product account |
+| Review text and salt | Backend local storage (`backend/.local/`) |
+| Demo orders and catalog | Repository JSON fixtures |
+| Moderator display name and public note | Backend local moderation log |
+| Invitation state and demo mailbox | Backend local storage |
 
-On-chain accounts (Anchor program, 4 instructions: `initialize_merchant`, `register_product`, `submit_review`, `redact_review`):
+The hash format is `SHA-256("proofreview:v1:" || u32be(len) || NFC text || review PDA address || 32-byte salt)`. Binding the hash to the review address prevents reusing the same hash for a different review account.
 
 | Account | Seeds |
 |---|---|
@@ -58,78 +66,155 @@ On-chain accounts (Anchor program, 4 instructions: `initialize_merchant`, `regis
 | ProductStats | `["product", merchant, sha256("product:" + sku)]` |
 | ReviewAccount | `["review", product, sha256("order:" + orderId)]` |
 
-A second review for the same order fails on-chain because the account already exists.
+## Reviewer entry points
 
-## Run it
+There are two different review paths:
 
-Requirements: Node 20.20+, pnpm. Writing to the chain needs the role key files (relayer, attester, moderator) in `~/proofreview-keys/` which are **never committed**. Without them the site still reads and verifies, but cannot publish reviews.
+- **Without private keys:** inspect the Anchor source, run the backend tests, start the storefront and read public Devnet statistics. A fresh checkout has no historical review text or salt, so counts may exceed locally displayed reviews. This is not a complete writable demo.
+- **Full Devnet demo:** additionally obtain the authorized role key files from the team. Randomly generated keys will not match the existing merchant. Do not publish these keys. The public video will demonstrate the write and removal flows without requiring reviewers to receive secrets.
 
-```sh
-cd backend
-pnpm install --frozen-lockfile
-node scripts/preflight.mjs      # read-only checklist: RPC, balances, config
-node src/server.mjs             # prints the moderator / admin password on start
+The application is a local Devnet prototype, not a hosted service. A clean-clone installation audit is planned after recording and has not yet been completed.
+
+## Run locally in Ubuntu / WSL
+
+Requirements: Node **20.20+**, Corepack/pnpm, and access to Solana devnet. Rust, Solana CLI and Anchor are needed to build/test the program, but not to run the already-deployed demo backend.
+
+Check prerequisites in the Ubuntu terminal (not a PowerShell prompt):
+
+```bash
+git --version
+node --version
+corepack --version
 ```
 
-Open `http://localhost:3000/`.
+Use Node 20.20 or newer. If Node is missing, install a supported Node release before continuing. If only Corepack is missing, install it with `npm install --global corepack`. Calling `corepack pnpm` directly avoids requiring a separate `pnpm` command on PATH. The repository pins the package-manager version.
+
+For a new checkout:
+
+```bash
+git clone https://github.com/BeraFikret/SOLANA-proofOfView proofreview
+cd proofreview/backend
+```
+
+For the existing recording checkout, use `cd ~/proofreview/backend`. Then:
+
+```bash
+corepack pnpm install --frozen-lockfile
+PORT=3001 corepack pnpm start
+```
+
+Keep that terminal running. Open **http://127.0.0.1:3001/shop.html** in the Windows browser. Port 3001 avoids a port-3000 conflict on the recording machine; the server's default remains 3000 if `PORT` is omitted.
+
+Writing reviews requires these team-provided files outside the repository:
+
+```text
+~/proofreview-keys/relayer.json
+~/proofreview-keys/attester.json
+~/proofreview-keys/moderator.json
+```
+
+Their public keys must match `backend/config.devnet.json`. Override paths with `RELAYER_KEYPAIR`, `ATTESTER_KEYPAIR`, and `MODERATOR_KEYPAIR` environment variables if needed. The server does not automatically load `.env`: export variables in your terminal, or copy `backend/.env.example` to `backend/.env`, edit it, and run `PORT=3001 node --env-file=.env src/server.mjs` from `backend`. Do not commit or share the secret files. Existing local review text can be displayed and verified without signing keys; a fresh clone does not contain another machine's local review database.
+
+The startup password is used for moderator controls and the demo mailbox admin field. Keep the terminal off-camera. Preflight checks whether the password exists without printing its value.
+
+In a **second Ubuntu terminal**:
+
+```bash
+cd ~/proofreview/backend
+PORT=3001 node scripts/preflight.mjs
+```
+
+Run preflight inside Ubuntu so it can read Ubuntu's protected key files. It checks role-key matches, RPC access, deployed accounts, relayer balance, backend tests, and served pages/assets. It does not submit transactions.
 
 | Page | Purpose |
 |---|---|
-| `/` or `/shop.html` | Storefront with ratings read from the chain |
-| `/?sku=SKU-1011` | Product page with reviews (customer view) |
-| `/?sku=SKU-1011&mod=1` | Same page in moderator view (the product page has a "Moderator view / Customer view" switch) |
-| `/mailbox.html` | **Demo only:** store panel ("order delivered, send invitation") and the customer's demo inbox with the single-use link. Admin key = the password printed by the server. |
-| `/classic.html` | Backup screen |
+| `/shop.html` | Storefront and chain-derived ratings |
+| `/` or `/?sku=SKU-1011` | Product review page; specify the SKU for the intended product |
+| `/?sku=SKU-1011&mod=1` | Moderator view |
+| `/mailbox.html` | Demo invitation sender and customer inbox |
 
-Useful scripts (`backend/scripts`): `add-product.mjs SKU "Name" [rating-slots]` (use `--dry-run` first; writes to devnet), `add-orders.mjs SKU [count]` (demo orders), `moderation-test.mjs` (expects `MODERASYON TESTİ OK (39 temiz, 56 kötü)`), `merchant-mock.mjs` (optional signed order service, `ORDER_SOURCE=merchant`), `preflight.mjs`.
+## Tests and verification status
 
-Environment switches: `SOLANA_RPC` (custom RPC, avoids public-RPC rate limits), `ADMIN_TOKEN`, `LINK_TTL_HOURS` (default 72), `LEGACY_CODES=0` (only e-mail links may write/delete; invoice-code path off), `ORDER_CHECK=off` (tests only), `GUARD=off` (disable rate limits, tests only).
+```bash
+cd ~/proofreview/backend
+corepack pnpm test
+```
 
-Catalog (names, prices, photos) lives in `backend/public/catalog.json`; photos go in `backend/public/img/<SKU>.jpg`. Product names on-chain are only identifiers; the storefront shows the catalog names.
+This runs three backend suites: hash vectors, moderation cases, and order checks. For the Anchor program, run `anchor test` from the repository root with the Solana/Anchor toolchain installed.
 
-## Review flow in the UI
+Evidence collected during local preparation on **29 November 2026**:
 
-1. The store marks an order delivered and sends the buyer an e-mail with a **single-use link** (256-bit token, only its hash is stored, expires in 72 h, in the URL fragment so it is not sent to servers).
-2. The buyer opens the link, writes a review, and sees "Review written to Devnet" with Explorer links.
-3. Anyone clicks **Is this review genuine? Verify**. The browser reads the chain and recomputes the hash.
-4. The buyer can delete their own review through the same (now used) link for 30 days: text and salt are erased, hash and rating stay, and the order can never be reviewed again.
-5. A moderator (moderator view) can remove a review only by choosing a **reason**, entering a **name** and a **public note**. They cannot write reviews on anyone's behalf.
-6. Demo-only attack: **"Demo: simulate a server-side attack"** edits a stored review text; the card turns red ("Content does not match") because the on-chain hash did not change.
+| Check | Observed result |
+|---|---|
+| Hash vectors | V1-V3 passed |
+| Moderation fixtures | 41 accepted cases and 56 rejected cases passed |
+| Order checks | 8 cases passed |
+| Previously supplied Anchor test run | 8 passed, 0 failed |
+| WSL preflight, Node 20.20.2, port 3001 at 02:53 TRT | 0 errors, 0 warnings; role keys matched and devnet accounts were reachable |
 
-## Known limits
+An end-to-end browser rehearsal on 29 November 2026 passed invitation creation, inappropriate-comment rejection, successful submission, direct browser verification, detection of a simulated database edit, and removal with rating preservation. Separate submission and removal Explorer links were checked: both transactions finalized successfully, with `SubmitReview` and `RedactReview` in their logs. This is evidence for the tested flow, not a security audit or a clean-clone installation test. Public RPC conditions and balances can change; rerun preflight before recording.
 
-- Tamper-evident, **not trustless**: the store can still change its database; it is detectable, not preventable.
-- Order verification is demo-level (`backend/data/orders.json`, or a signed mock store service). A real deployment would use the store's order/e-invoice system.
-- The e-mail is a **demo mailbox** (`/mailbox.html`), not real SMTP. The link is a bearer token: whoever opens it acts as the order owner.
-- One shared moderator password. The moderator **name and note are self-declared and stored off-chain** (`.local/moderation-log.json`); on-chain only the `Redacted` status and a reason code (1 profanity/insults, 2 personal data, 3 spam/irrelevant) are recorded. Production: multisig moderators.
-- Moderation is a word/pattern filter (English + Turkish lists, leetspeak, phone/ID/IBAN/e-mail/URL patterns). It misses things such as elongated spellings or unlisted insults; the second line of defence is the moderator removal.
-- Removed reviews still count in the on-chain rating average by design (transparency); both averages are shown.
-- Rate limits are in memory (reset on restart). The public devnet RPC can answer `429`; wait a few seconds or set `SOLANA_RPC`.
-- `/api/demo/orders` lists demo order codes publicly. Demo only; the app is not meant to be exposed to the internet.
-- Program is deployed and locked; changing it means redeploying and losing existing on-chain data.
+## Demo flow and Explorer proof
+
+Follow [the event recording script](docs/DEV3PACK-SUBMISSION.md) for exact sample text and timing. [The extended walkthrough and Q&A](docs/DEMO.md) explain additional flows.
+
+1. Send an invitation for a delivered, unreviewed demo order and open its customer link.
+2. Submit the tested inappropriate comment and show rejection before chain submission.
+3. Replace it with a suitable review and show the successful write.
+4. Open **Submission transaction** on the new review. Show **Devnet**, the transaction signature, successful execution, and the ProofReview program invocation. A program address page alone does not demonstrate this review submission.
+5. Verify the original review in the browser. In moderator view, use the demo tamper action, then verify again to show the mismatch.
+6. Use a second fresh order for the entirely fictional street-address example. Remove it as a moderator with the personal-data reason and a public note; show the retained rating and removal status. Open **Removal transaction** to inspect the separate `RedactReview` transaction in Explorer. Older records without a saved removal signature have no removal link.
+
+Phone/e-mail/ID/IBAN patterns are automatically filtered. The fictional street-address example demonstrates a limitation of that filter and the subsequent manual moderation step. Never use a real person's address. Every successful submission consumes an order permanently, so reserve fresh orders for recording.
+
+The application is currently demonstrated locally. A public demo-video URL has not yet been added; localhost links cannot be opened by remote reviewers.
+
+## Configuration and demo boundaries
+
+- `PORT` selects the local server port; `SOLANA_RPC` selects the backend RPC endpoint.
+- `ADMIN_TOKEN` overrides the generated moderator/admin password.
+- `LINK_TTL_HOURS` controls invitation expiry (default: 72 hours).
+- `LEGACY_CODES=0` disables the legacy invoice-code API path. The normal customer UI uses invitations, but the legacy path is enabled by default. For a strictly invitation-only run, start with `PORT=3001 LEGACY_CODES=0 node src/server.mjs`.
+- `ORDER_CHECK=off` and `GUARD=off` are test switches; leave them unset for the demo.
+- `backend/public/catalog.json` supplies display names, prices and photos. On-chain identifiers can differ from the catalog's display names.
+
+## Known limits and next steps
+
+- Orders are fixtures (`backend/data/orders.json`) or an optional signed mock service. This prototype does not independently prove a real purchase or prevent a dishonest merchant from attesting fake orders.
+- E-mail delivery is a local demo inbox, with no SMTP integration. Invitation state stores token hashes, but the demo mailbox retains complete links. Treat the local data directory as sensitive.
+- One shared moderator password is used. Names and notes are self-declared and off-chain; the program records the removal status and reason code. Production work would require stronger moderator identity and authorization.
+- The filter is a word/pattern filter, not a general detector of all abuse or personal information. It can miss content, including street addresses.
+- Removed reviews still count in the on-chain average by design; the app also shows an average excluding redacted reviews.
+- Deleting local text and salt does not erase the on-chain rating/hash or copies already held elsewhere. No legal-compliance guarantee is made.
+- A fresh checkout has no previous local review text. Chain counts may therefore exceed locally displayed reviews; the UI flags that discrepancy.
+- Rate limits are in memory. Public devnet RPC can return `429` or be unavailable. A successful chain write and local persistence are not one atomic database transaction.
+- Demo order codes are exposed by `/api/demo/orders`; this local demo is not hardened for public hosting.
+- The existing program deployment is locked. Program changes require a new deployment and a data-migration plan.
+
+Planned production work includes real order-system integration, real e-mail delivery, durable storage and recovery, stronger moderation authorization, and deployment hardening. These are future work, not completed features.
+
+## Submission metadata
+
+The public video URL, team member names/roles, and any applicable disclosure of code written before the hackathon still need confirmation before final submission. The technical preparation record above does not imply that the submission package is complete.
 
 ## Repository layout
 
+```text
+programs/proofreview/      Anchor program and its tests
+idl/                      Program interface
+backend/src/              Server, chain access, hashing, orders, links, moderation
+backend/public/           Storefront, product page, mailbox, browser verification
+backend/data/             Demo orders and moderation dictionaries
+backend/scripts/          Setup helpers, preflight, backend tests
+backend/config.devnet.json Public program, merchant, product and role addresses
+docs/DEV3PACK-SUBMISSION.md Event recording script and delivery checklist
+docs/DEMO.md              Extended rehearsal and reviewer Q&A
+docs/SUNUM.md             Internal Turkish pitch notes
+docs/CONTEXT.md           Earlier engineering context
 ```
-programs/proofreview/      Anchor program (Rust), locked
-idl/                       program interface
-backend/
-  config.devnet.json       public addresses (program, merchant, products)
-  src/                     server.mjs, chain.mjs (only module that talks to Solana), hash.mjs, layout.mjs,
-                           links.mjs (single-use links), auth.mjs, guard.mjs (rate limits),
-                           orders.mjs (order check), moderation.fallback.mjs
-  public/                  storefront, product page, mailbox demo, in-browser verifier (verify-browser.js)
-  data/                    demo orders, word lists
-  scripts/                 setup / add-product / add-orders / preflight / tests
-docs/                      DEMO.md (walkthrough + Q&A), SUNUM.md (Turkish pitch notes), CONTEXT.md (early engineering context)
-```
 
-## Rules for contributors
+## Contributing and licenses
 
-- **Never commit key files, `.env`, `backend/.local/`.** Role keys live outside the repo.
-- Work on a branch; the coordinator merges to `main`.
-- Do not change `programs/` or `backend/src/hash.mjs` (locked, tested by `node backend/src/hash.test.mjs`).
+Work on a branch; the coordinator merges submission changes into `main`. Never commit role keys, `.env`, passwords or `backend/.local/`. The deployed program and `backend/src/hash.mjs` are frozen for this demo.
 
-## Licenses
-
-Word lists (`backend/data/badwords.tr.txt`, `badwords.en.txt`): derived from LDNOOBW / Shutterstock lists, CC BY 4.0. https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words
+Moderation word lists are derived from the [LDNOOBW / Shutterstock lists](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), licensed under CC BY 4.0.

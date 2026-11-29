@@ -16,3 +16,10 @@ test-ledger
 backend/node_modules
 backend/dist
 backend/.local
+
+# Team-provided signing material must stay outside source control.
+proofreview-keys/
+proofreview-keys*.tgz
+relayer.json
+attester.json
+moderator.json

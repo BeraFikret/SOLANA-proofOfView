@@ -77,10 +77,12 @@ export function renderProof(node, result) {
   node.replaceChildren();
   node.hidden = false;
   const ok = result.ok && !result.redacted;
+  node.dataset.result = result.redacted ? "removed" : ok ? "match" : "mismatch";
   const title = document.createElement("strong");
+  title.className = "proof-result-title";
   title.textContent = result.redacted ? "This review has been removed on-chain."
-    : ok ? "✓ Verified: this review matches the on-chain record exactly. The text has not been altered since."
-    : "✗ Mismatch: the text shown does not match the on-chain record. The review may have been altered.";
+    : ok ? "✓ Matches on-chain record"
+    : (result.computedHashHex !== result.onChainHashHex ? "✗ Text has changed · fingerprint mismatch" : "✗ Verification failed · account or rating mismatch");
   title.dataset.tone = ok ? "ok" : "bad";
   node.append(title);
   const how = document.createElement("small");
@@ -127,7 +129,7 @@ export function renderChainCheck(node, { ratingCounts, redactedCounts }, shown) 
   line.textContent = total === shown
     ? `✓ On-chain reviews: ${total}. Shown on this page: ${shown} (your browser read the on-chain count itself).`
     : shown < total
-      ? `⚠ On-chain reviews: ${total}, but the page shows only ${shown}. The server may be hiding some reviews.`
+      ? `⚠ ${total} reviews recorded on-chain · ${shown} available on this server. Some records are missing locally. This can happen after a database reset, incomplete import, or omitted reviews; this count alone does not establish the cause.`
       : `⚠ The page shows ${shown} but only ${total} are recorded on-chain.`;
   node.append(line);
   if (redactedCounts.some((c) => c > 0)) {

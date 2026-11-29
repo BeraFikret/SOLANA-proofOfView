@@ -1,9 +1,73 @@
 {
-  "SKU-1001": { "hidden": true },
-  "SKU-1005": { "hidden": true },
-  "SKU-1010": { "name": "Patika Wireless Headphones", "kind": "headphones", "image": "/patika.jpg", "category": "Audio", "price": "$129", "blurb": "Forest-green over-ear wireless headphones with soft cushions.", "tint": "#224d36" },
-  "SKU-1002": { "name": "Pulse Smartwatch", "kind": "watch", "image": "/img/SKU-1002.jpg", "category": "Wearables", "price": "$119", "blurb": "Smartwatch with heart-rate and sleep tracking and all-day battery.", "tint": "#3d5a80" },
-  "SKU-1003": { "name": "Tactile Mechanical Keyboard", "kind": "keyboard", "image": "/img/SKU-1003.jpg", "category": "Accessories", "price": "$79", "blurb": "Mechanical keyboard with crisp tactile keys and backlighting.", "tint": "#7a4e2d" },
-  "SKU-1011": { "name": "Portable Bluetooth Speaker", "kind": "speaker", "image": "/img/SKU-1011.jpg", "category": "Audio", "price": "$59", "blurb": "Palm-sized Bluetooth speaker that goes from room to room.", "tint": "#8a5a1a" },
-  "SKU-1012": { "name": "City Backpack", "kind": "bag", "image": "/img/SKU-1012.jpg", "category": "Accessories", "price": "$49", "blurb": "Canvas city backpack with a padded laptop compartment.", "tint": "#5b4b8a" }
+  "SKU-1001": {
+    "hidden": true,
+    "name": "Wireless Headphones"
+  },
+  "SKU-1005": {
+    "hidden": true,
+    "name": "Patika Wireless Headphones"
+  },
+  "SKU-1010": {
+    "name": "Patika Wireless Headphones",
+    "kind": "headphones",
+    "image": "/patika.jpg",
+    "category": "Audio",
+    "price": "$129",
+    "blurb": "Forest-green over-ear wireless headphones with soft cushions.",
+    "tint": "#224d36"
+  },
+  "SKU-1002": {
+    "name": "Pulse Smartwatch",
+    "kind": "watch",
+    "image": "/img/SKU-1002.jpg",
+    "category": "Wearables",
+    "price": "$119",
+    "blurb": "Smartwatch with heart-rate and sleep tracking and all-day battery.",
+    "tint": "#3d5a80"
+  },
+  "SKU-1003": {
+    "name": "Tactile Mechanical Keyboard",
+    "kind": "keyboard",
+    "image": "/img/SKU-1003.jpg",
+    "category": "Accessories",
+    "price": "$79",
+    "blurb": "Mechanical keyboard with crisp tactile keys and backlighting.",
+    "tint": "#7a4e2d"
+  },
+  "SKU-1011": {
+    "name": "Portable Bluetooth Speaker",
+    "kind": "speaker",
+    "image": "/img/SKU-1011.jpg",
+    "category": "Audio",
+    "price": "$59",
+    "blurb": "Palm-sized Bluetooth speaker that goes from room to room.",
+    "tint": "#8a5a1a"
+  },
+  "SKU-1012": {
+    "name": "City Backpack",
+    "kind": "bag",
+    "image": "/img/SKU-1012.jpg",
+    "category": "Accessories",
+    "price": "$49",
+    "blurb": "Canvas city backpack with a padded laptop compartment.",
+    "tint": "#5b4b8a"
+  },
+  "SKU-1013": {
+    "name": "Demo Speaker",
+    "kind": "speaker",
+    "image": "/img/SKU-1011.jpg",
+    "category": "Audio",
+    "price": "$59",
+    "blurb": "Portable Bluetooth speaker reserved for the demo recording.",
+    "tint": "#8a5a1a"
+  },
+  "SKU-1014": {
+    "name": "Practice Speaker",
+    "kind": "speaker",
+    "image": "/img/SKU-1011.jpg",
+    "category": "Audio",
+    "price": "$59",
+    "blurb": "Portable Bluetooth speaker for rehearsal and testing.",
+    "tint": "#8a5a1a"
+  }
 }

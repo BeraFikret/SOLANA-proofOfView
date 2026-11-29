@@ -17,6 +17,9 @@ const clean = [
   "The classic case includes a compass and a charging cable.",
   "I received it in Scunthorpe and the shipment arrived on time.",
   "A B C D buttons are easy to press.",
+  // Dev3pack video fixtures: normal review and an explicitly fictional street address reach the manual-mod queue.
+  "The speaker sounds clear and is easy to carry.",
+  "Please deliver to 1 Example Street, Demo City."
 ];
 const bad = [
   ["Bu ürün tam bir orospu çocuğu", "KUFUR_HAKARET"], ["amk kargo geç geldi", "KUFUR_HAKARET"], ["PİÇ gibi bir firma", "KUFUR_HAKARET"],

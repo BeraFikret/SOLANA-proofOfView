@@ -10,7 +10,7 @@ const same = (sku, orderId) => (r) => r.sku === sku && r.orderId === orderId;
 
 export async function saveReview(row) {
   const rows = load();
-  if (rows.some(same(row.sku, row.orderId))) throw new Error("DB: bu sipariş için kayıt zaten var");
+  if (rows.some(same(row.sku, row.orderId))) throw new Error("DB: a record already exists for this order");
   rows.push(row);
   save(rows);
 }

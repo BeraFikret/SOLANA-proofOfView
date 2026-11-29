@@ -236,7 +236,7 @@ const loadModLog = () => { try { return JSON.parse(fs.readFileSync(MODLOG_FILE, 
 const REASON_LABELS = { 1: "Profanity or insults", 2: "Personal data", 3: "Spam or irrelevant" };
 const redactionInfo = (log, sku, orderId) => {
   const e = log[`${sku}|${orderId}`];
-  return e ? { moderator: e.moderator, note: e.note, reasonLabel: REASON_LABELS[e.reason] ?? "Not specified", at: e.at } : null;
+  return e ? { signature: e.signature ?? null, moderator: e.moderator, note: e.note, reasonLabel: REASON_LABELS[e.reason] ?? "Not specified", at: e.at } : null;
 };
 
 async function adminRedact(body) {
