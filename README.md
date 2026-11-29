@@ -8,6 +8,7 @@ Built for **Dev3pack Solana Hackathon**. This is a **Solana devnet prototype**, 
 - **Program ID:** `DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo`
 - **Deployment:** [Program on Solana Explorer - Devnet](https://explorer.solana.com/address/DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo?cluster=devnet)
 - **Merchant:** [Merchant account - Devnet](https://explorer.solana.com/address/6UqY7cbC4ivHtbSQvoy72yyKNzXBEHTNrTWScssycAoG?cluster=devnet)
+- **Demo video:** [Watch the ProofReview demo](https://youtu.be/1MIru1zD47g)
 - **Demo script:** [Three-minute recording plan and Explorer walkthrough](docs/DEV3PACK-SUBMISSION.md)
 
 ## What is implemented
@@ -167,7 +168,7 @@ Follow [the event recording script](docs/DEV3PACK-SUBMISSION.md) for exact sampl
 
 Phone/e-mail/ID/IBAN patterns are automatically filtered. The fictional street-address example demonstrates a limitation of that filter and the subsequent manual moderation step. Never use a real person's address. Every successful submission consumes an order permanently, so reserve fresh orders for recording.
 
-The application is currently demonstrated locally. A public demo-video URL has not yet been added; localhost links cannot be opened by remote reviewers.
+The application is currently demonstrated locally. The [demo video](https://youtu.be/1MIru1zD47g) shows the complete flow; localhost links cannot be opened by remote reviewers.
 
 ## Configuration and demo boundaries
 
@@ -195,7 +196,7 @@ Planned production work includes real order-system integration, real e-mail deli
 
 ## Submission metadata
 
-The public video URL, team member names/roles, and any applicable disclosure of code written before the hackathon still need confirmation before final submission. The technical preparation record above does not imply that the submission package is complete.
+Team member names/roles and any applicable disclosure of code written before the hackathon still need confirmation before final submission. The technical preparation record above does not imply that the submission package is complete.
 
 ## Repository layout
 
