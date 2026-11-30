@@ -8,7 +8,7 @@ Built for **Dev3pack Solana Hackathon**. This is a **Solana devnet prototype**, 
 - **Program ID:** `DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo`
 - **Deployment:** [Program on Solana Explorer - Devnet](https://explorer.solana.com/address/DbhKFTaeExt5MAeLsRVbPqTeoy1AgrZa1gY5Wx9EkwWo?cluster=devnet)
 - **Merchant:** [Merchant account - Devnet](https://explorer.solana.com/address/6UqY7cbC4ivHtbSQvoy72yyKNzXBEHTNrTWScssycAoG?cluster=devnet)
-- **Demo video:** [Watch the ProofReview demo]([https://youtu.be/1MIru1zD47g](https://youtu.be/qRIdPLiRQ1c))
+- **Demo video:** [Watch the ProofReview demo](https://youtu.be/qRIdPLiRQ1c)
 - **Demo script:** [Three-minute recording plan and Explorer walkthrough](docs/DEV3PACK-SUBMISSION.md)
 
 ## What is implemented
