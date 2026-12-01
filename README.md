@@ -93,7 +93,7 @@ Use Node 20.20 or newer. If Node is missing, install a supported Node release be
 For a new checkout:
 
 ```bash
-git clone https://github.com/BeraFikret/SOLANA-proofOfView proofreview
+git clone https://github.com/BeraFikret/proofreview proofreview
 cd proofreview/backend
 ```
 
